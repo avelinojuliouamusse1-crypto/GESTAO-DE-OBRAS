@@ -1,0 +1,27 @@
+{
+  "name": "mqs-operacoes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "construir": "tsc --noEmit && vite build",
+    "iniciar": "node servidor/servidor.ts",
+    "rede": "node servidor/servidor.ts --rede",
+    "testar": "node --test testes/*.test.ts",
+    "tipos": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito-sans": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/fraunces": "^5.3.2",
+    "lucide-preact": "^1.95.0",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

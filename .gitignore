@@ -1,0 +1,8 @@
+node_modules/
+dist/
+# Dados da empresa e copias de seguranca nunca vao para o repositorio
+dados/
+copias/
+*.sqlite*
+*.log
+.env*
