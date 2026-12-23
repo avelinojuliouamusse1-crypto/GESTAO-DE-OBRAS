@@ -24,6 +24,16 @@ Precisa do Node.js 26 ou mais recente. Depois, dois cliques num destes ficheiros
 - Cinco códigos errados fecham a entrada dessa pessoa durante 15 minutos.
 - Dados de exemplo: o ecrã de entrada mostra as pessoas inventadas e preenche o acesso.
 
+## Testar na internet (Cloudflare)
+
+O repositório está pronto para o Cloudflare Workers. O GitHub guarda o código; o Cloudflare corre o sistema, com https.
+
+1. No Cloudflare: Workers & Pages, Create application, Import a repository, e escolha `GESTAO-DE-OBRAS`. Tem de ser um **Worker**; um projecto do tipo Pages só mostra os ecrãs, sem login.
+2. O nome do projecto tem de ser igual ao `name` em `wrangler.jsonc` (`gestao-de-obras`).
+3. Deixe o comando de publicação `npx wrangler deploy` e não preencha a pasta de saída. Cada envio para o GitHub publica sozinho.
+
+Esta versão usa **sempre dados inventados**, e quem tiver o endereço pode entrar com as pessoas de exemplo. Não ponha lá dados verdadeiros. Os registos e as fotografias ficam guardados no Cloudflare entre publicações. Para experimentar no computador: `npm run nuvem`.
+
 ## Os três ambientes
 
 É o mesmo sistema e a mesma base de dados. O que muda é o ecrã, conforme "O que pode fazer" em Pessoas.

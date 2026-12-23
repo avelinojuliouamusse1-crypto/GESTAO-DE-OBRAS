@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
 import type { Estado, Papel } from '../partilhado/tipos.ts';
+import { transacao, type Bd } from './nucleo.ts';
 
 const DIA = 864e5, TENTATIVAS = 5, ESPERA = 15 * 6e4;
 export const resumo = (x: string) => createHash('sha256').update(x).digest('hex');
@@ -20,7 +20,7 @@ export function segredoFraco(x: unknown, senha: boolean): string | null {
 }
 type R<T> = { erro: string } | T;
 
-export function abrirAcesso(db: DatabaseSync, estado: Estado, relogio: () => number = Date.now) {
+export function abrirAcesso(db: Bd, estado: Estado, relogio: () => number = Date.now) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS acessos (pessoa TEXT PRIMARY KEY, telefone TEXT NOT NULL UNIQUE, sal TEXT NOT NULL, hash TEXT NOT NULL, senha INTEGER NOT NULL, falhas INTEGER NOT NULL DEFAULT 0, espera INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS convites (hash TEXT PRIMARY KEY, pessoa TEXT NOT NULL UNIQUE, telefone TEXT NOT NULL, expira INTEGER NOT NULL, por TEXT NOT NULL);
@@ -38,12 +38,10 @@ export function abrirAcesso(db: DatabaseSync, estado: Estado, relogio: () => num
   /** Com `provisorio`, o código só serve até essa hora e apenas para a pessoa criar o seu. */
   async function guardar(pessoa: string, telefone: string, segredo: string, provisorio = 0) {
     const sal = randomBytes(16).toString('hex'), hash = (await derivar(segredo, sal)).toString('hex');
-    db.exec('BEGIN');
-    try {
+    transacao(db, () => {
       q('DELETE FROM acessos WHERE pessoa = ?').faz(pessoa); q('DELETE FROM sessoes WHERE pessoa = ?').faz(pessoa); q('DELETE FROM convites WHERE pessoa = ?').faz(pessoa);
       q('INSERT INTO acessos (pessoa, telefone, sal, hash, senha, provisorio) VALUES (?, ?, ?, ?, ?, ?)').faz(pessoa, telefone, sal, hash, pedeSenha(estado.pessoas[pessoa].papel) ? 1 : 0, provisorio);
-      db.exec('COMMIT');
-    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    });
   }
   /** O telemóvel do terreno fica ligado: a sessão renova-se com o uso, até a administração a desligar. */
   const diasDe = (id: string) => { const p = estado.pessoas[id].papel; return p === 'tecnico' ? 365 : pedeSenha(p) ? 7 : 30; };

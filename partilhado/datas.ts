@@ -1,6 +1,9 @@
 /** Datas de calendário no formato AAAA-MM-DD, sem horas nem fusos. */
 const pad = (n: number) => String(n).padStart(2, '0');
-export const paraDia = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+let desvio = 0;
+/** Num servidor com o relógio em UTC, minutos a somar para o dia mudar à hora de Moçambique. */
+export const usarFuso = (minutos: number) => { desvio = minutos; };
+export const paraDia = (x: Date) => { const d = desvio ? new Date(x.getTime() + desvio * 6e4) : x; return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 export const hoje = () => paraDia(new Date());
 const dia = (s: string) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d, 12); };
 export const somar = (s: string, n: number) => { const d = dia(s); d.setDate(d.getDate() + n); return paraDia(d); };

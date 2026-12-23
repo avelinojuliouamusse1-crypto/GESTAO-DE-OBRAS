@@ -1,5 +1,5 @@
 import { createPrivateKey, generateKeyPairSync, sign } from 'node:crypto';
-import type { abrirBase } from './base.ts';
+import type { abrirNucleo, Bd } from './nucleo.ts';
 
 /** Só se fala com os serviços de avisos dos próprios navegadores. Outro endereço é recusado. */
 const SERVICOS = /^(fcm\.googleapis\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)*notify\.windows\.com)$/;
@@ -10,7 +10,7 @@ type Enviar = (url: string, o: { method: string; headers: Record<string, string>
  * Avisos com a aplicação fechada. O toque que passa pelo serviço do navegador vai vazio: não leva nomes nem texto.
  * O telemóvel acorda, pergunta a este servidor o que há de novo e só então mostra.
  */
-export function abrirPush(base: ReturnType<typeof abrirBase>, enviar: Enviar = fetch, contacto = process.env.MQS_CONTACTO || 'mailto:sistema@mqs.invalid') {
+export function abrirPush(base: Pick<ReturnType<typeof abrirNucleo>, 'estado' | 'novidades'> & { db: Bd }, enviar: Enviar = fetch, contacto = process.env.MQS_CONTACTO || 'mailto:sistema@mqs.invalid') {
   const { db, estado } = base;
   db.exec('CREATE TABLE IF NOT EXISTS avisos_push (endpoint TEXT PRIMARY KEY, pessoa TEXT NOT NULL, sessao TEXT NOT NULL, enviado TEXT NOT NULL, lido TEXT NOT NULL)');
   const guardada = db.prepare("SELECT valor FROM info WHERE chave = 'vapid'").get() as any;
@@ -22,7 +22,7 @@ export function abrirPush(base: ReturnType<typeof abrirBase>, enviar: Enviar = f
   const ligados = () => (db.prepare('SELECT a.* FROM avisos_push a JOIN sessoes s ON s.hash = a.sessao WHERE s.expira > ?').all(Date.now()) as any[]).filter(a => estado.pessoas[a.pessoa]?.activa);
 
   return {
-    publica,
+    publica, algum: () => ligados().length > 0,
     guardar(pessoa: string, sessao: string, endpoint: unknown): boolean {
       try { const u = new URL(String(endpoint)); if (u.protocol !== 'https:' || u.port || !SERVICOS.test(u.hostname) || u.href.length > 1000) return false; } catch { return false; }
       const agora = new Date().toISOString();

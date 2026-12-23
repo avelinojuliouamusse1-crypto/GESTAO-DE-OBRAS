@@ -8,6 +8,7 @@
     "construir": "tsc --noEmit && vite build",
     "iniciar": "node servidor/servidor.ts",
     "rede": "node servidor/servidor.ts --rede",
+    "nuvem": "wrangler dev",
     "testar": "node --test testes/*.test.ts",
     "tipos": "tsc --noEmit"
   },
@@ -22,6 +23,7 @@
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "wrangler": "^4.177.0"
   }
 }

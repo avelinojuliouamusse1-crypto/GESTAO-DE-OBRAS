@@ -19,4 +19,6 @@ npm run iniciar
 
 Abra `http://localhost:8750`. Começa com dados inventados. Para correr os testes: `npm run testar`.
 
+Para testar na internet, com Cloudflare Workers, veja "Testar na internet" no manual. Só os ecrãs, sem o servidor, não chegam para entrar.
+
 O manual completo está em [LEIA-ME.md](LEIA-ME.md). Os dados da empresa ficam na pasta `dados`, só no computador onde o sistema corre, e não fazem parte deste repositório.

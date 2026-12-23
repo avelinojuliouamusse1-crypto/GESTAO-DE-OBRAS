@@ -6,3 +6,4 @@ copias/
 *.sqlite*
 *.log
 .env*
+.wrangler/
