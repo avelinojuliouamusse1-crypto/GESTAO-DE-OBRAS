@@ -3,11 +3,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-preact';
 import { atrasada, porAcabar, SITUACOES, type Situacao } from '../partilhado/calculos.ts';
 import { curta, diferenca, hoje, longa, somar } from '../partilhado/datas.ts';
 import { AREAS, type Area, type Estado, type Etapa, type Tarefa, type Trabalho } from '../partilhado/tipos.ts';
+import { useConta } from './movimento.ts';
 import { IconeSit, nomeDe, Vazio } from './ui.tsx';
 
 /** Vermelho, carvão e rosa da marca. A cor de cada área é sempre a mesma e vai sempre com o nome. */
 export const COR_AREA: Record<Area, string> = { interiores: '#E31E24', pedras: '#1D1D1F', construcao: '#F2A0A2' };
-const COR_SIT: Record<Situacao, string> = { bloqueado: '#1D1D1F', atrasado: '#D9691E', parado: '#8E8589', risco: '#E0A100', dia: '#2E8B57', suspenso: '#C9C2C5', concluido: '#2E8B57' };
+/** Carvão, vermelho, cinza e rosa da MQS. O verde-petróleo é o complementar do vermelho e diz que está bem. */
+const COR_SIT: Record<Situacao, string> = { bloqueado: '#1D1D1F', atrasado: '#E31E24', parado: '#8E8589', risco: '#F2A0A2', dia: '#00857C', suspenso: '#C9C2C5', concluido: '#00857C' };
 export const inicioSemana = (d: string) => somar(d, -((new Date(d + 'T12:00').getDay() + 6) % 7));
 export const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -16,13 +18,15 @@ export function Cumprimento({ nome, children }: { nome: string; children?: any }
   const h = new Date().getHours();
   return <header class="cabeca"><h1>{h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, {nome}</h1>{children}</header>;
 }
-export function Rosca({ contas }: { contas: [Situacao, number][] }) {
+/** Rosca por situação. Tocar numa fatia, ou no nome, escolhe-a; tocar outra vez volta ao total. */
+export function Rosca({ contas, escolha, escolher }: { contas: [Situacao, number][]; escolha: Situacao | null; escolher: (s: Situacao | null) => void }) {
   const [sobre, setSobre] = useState<Situacao | null>(null), l = contas.filter(x => x[1]), total = l.reduce((n, x) => n + x[1], 0), R = 58, C = 2 * Math.PI * R; let p = 0;
+  const vista = sobre ?? escolha, n = l.find(x => x[0] === vista)?.[1] ?? total, conta = useConta(n);
   if (!total) return <Vazio>Não há trabalhos activos.</Vazio>;
-  const n = sobre ? l.find(x => x[0] === sobre)?.[1] ?? total : total;
-  return <div class="rosca"><svg viewBox="0 0 150 150" aria-hidden="true">{l.map(([s, q]) => { const c = q / total * C, folga = l.length > 1 ? 3 : 0, d = <circle key={s} cx="75" cy="75" r={R} fill="none" stroke={COR_SIT[s]} stroke-width={sobre === s ? 22 : 18} stroke-dasharray={`${Math.max(1, c - folga)} ${C}`} stroke-dashoffset={-p} transform="rotate(-90 75 75)" onMouseEnter={() => setSobre(s)} onMouseLeave={() => setSobre(null)} />; p += c; return d; })}
-    <text x="75" y="78" text-anchor="middle" class="n-rosca">{n}</text><text x="75" y="95" text-anchor="middle" class="t-rosca">{sobre ? SITUACOES[sobre] : n === 1 ? 'activo' : 'activos'}</text></svg>
-    <ul>{l.map(([s, q]) => <li key={s} onMouseEnter={() => setSobre(s)} onMouseLeave={() => setSobre(null)}><a href={`#/trabalhos?ver=${s}`}><i style={{ background: COR_SIT[s] }} /><IconeSit s={s} size={15} />{SITUACOES[s]}<b>{q}</b></a></li>)}</ul></div>;
+  const tocar = (s: Situacao) => { setSobre(null); escolher(escolha === s ? null : s); };
+  return <div class="rosca"><svg viewBox="0 0 150 150" aria-hidden="true">{l.map(([s, q], i) => { const c = q / total * C, folga = l.length > 1 ? 3 : 0, d = <circle key={s} class={escolha && escolha !== s ? 'apagada' : ''} cx="75" cy="75" r={R} fill="none" stroke={COR_SIT[s]} stroke-width={vista === s ? 23 : 18} stroke-dasharray={`${Math.max(1, c - folga)} ${C}`} stroke-dashoffset={-p} transform="rotate(-90 75 75)" style={{ animationDelay: `${i * 110}ms` }} onClick={() => tocar(s)} onMouseEnter={() => setSobre(s)} onMouseLeave={() => setSobre(null)} />; p += c; return d; })}
+    <text x="75" y="78" text-anchor="middle" class="n-rosca">{conta}</text><text x="75" y="95" text-anchor="middle" class="t-rosca">{vista ? SITUACOES[vista] : n === 1 ? 'activo' : 'activos'}</text></svg>
+    <ul>{l.map(([s, q]) => <li key={s} onMouseEnter={() => setSobre(s)} onMouseLeave={() => setSobre(null)}><button type="button" aria-pressed={escolha === s} onClick={() => tocar(s)}><i style={{ background: COR_SIT[s] }} /><IconeSit s={s} size={15} />{SITUACOES[s]}<b>{q}</b></button></li>)}</ul></div>;
 }
 export type Marco = { dia: string; nome: string; onde: string; href: string; entrega: boolean };
 export function Calendario({ marcos, tudo }: { marcos: Marco[]; tudo?: boolean }) {

@@ -6,7 +6,10 @@ import { curta, paraDia } from '../partilhado/datas.ts';
 import { prioritaria } from '../partilhado/estado.ts';
 import { ESTADOS_TAREFA, type EstadoTarefa, type Registo, type Tarefa } from '../partilhado/tipos.ts';
 import { agir, pode, prepararFoto, urlFoto, vista, type Foto } from './dados.ts';
+import { ligarOnda } from './movimento.ts';
 import { Som } from './som.tsx';
+
+ligarOnda();
 
 export const nomeDe = (id: string | null | undefined) => (id && vista.s.pessoas[id]?.nome) || 'Sem responsável';
 /** Fotografia da pessoa ou, sem ela, um boneco. */
@@ -47,7 +50,7 @@ export function Fotos({ ids }: { ids: string[] }) {
   const [ver, setVer] = useState<string | null>(null);
   if (!ids.length) return null;
   return <div class="fotos">{ids.map(i => <Miniatura key={i} id={i} onClick={() => setVer(i)} />)}
-    {ver && <Janela titulo="Fotografia" fechar={() => setVer(null)}><img class="grande" src={urlFoto(ver)} alt="Fotografia enviada" />{ver.startsWith('ex:') && <p class="dica">Fotografia de uma obra da MQS, usada só como exemplo.</p>}</Janela>}
+    {ver && <Janela titulo="Fotografia" fechar={() => setVer(null)}><img class="grande" src={urlFoto(ver)} alt="Fotografia enviada" />{ver.startsWith('ex:') && <p class="dica">Imagem usada só como exemplo.</p>}</Janela>}
   </div>;
 }
 export function Janela({ titulo, fechar, children }: { titulo: string; fechar: () => void; children: ComponentChildren }) {

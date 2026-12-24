@@ -53,17 +53,21 @@ export function eventosExemplo(agora = new Date()): Evento[] {
   const marcar = (tid: string, x: any, quem: string, dia: string) => x.lista.forEach((_: any, i: number) => ev('tarefa.marca', quem, dia, '10:00', { trabalhoId: tid, tarefaId: x.id, item: i, marca: 'feito' }));
   const interiores = (coord: string) => (c: string, e: string) => e.startsWith('Orçamento') ? coord : c === 'Design' ? 'p-fatima' : c === 'Fabrico' ? 'p-gil' : 'p-helio';
 
-  let e = trabalho({ id: 't-cozinha', modelo: 'mobiliario', nome: 'Cozinha com ilha', cliente: 'Cliente exemplo A', local: 'Matola, Bairro Fomento', coord: 'p-carla', inicio: -22, feitas: 6, resp: interiores('p-carla'), foto: 'cozinha-ilha', site: 'MQS-INT-2026-0101', prim: 'ORC exemplo 101' });
+  let e = trabalho({ id: 't-cozinha', modelo: 'mobiliario', nome: 'Cozinha com ilha', cliente: 'Cliente exemplo A', local: 'Matola, Bairro Fomento', coord: 'p-carla', inicio: -22, feitas: 6, resp: interiores('p-carla'), foto: 'cozinha-vitrina', site: 'MQS-INT-2026-0101', prim: 'ORC exemplo 101' });
   ev('tarefa.estado', 'p-gil', D(-1), '08:10', { trabalhoId: 't-cozinha', tarefaId: e[6].t.id, para: 'curso' });
-  ev('tarefa.instrucoes', 'p-carla', D(-1), '08:00', { trabalhoId: 't-cozinha', tarefaId: e[6].t.id, instrucoes: 'Montar primeiro os móveis de baixo.\nDepois os de cima.\nIgual à fotografia.', manter: [], fotos: ['ex:cozinha-ilha.webp'] });
-  ev('tarefa.nota', 'p-gil', D(0), '09:20', { trabalhoId: 't-cozinha', tarefaId: e[6].t.id, nota: 'Módulos inferiores montados. Faltam os superiores.', fotos: ['ex:cozinha-ilha.webp'] });
+  ev('tarefa.instrucoes', 'p-carla', D(-1), '08:00', { trabalhoId: 't-cozinha', tarefaId: e[6].t.id, instrucoes: 'Montar primeiro os móveis de baixo.\nDepois os de cima.\nIgual à fotografia.', manter: [], fotos: ['ex:cozinha-vitrina.webp'] });
+  ev('tarefa.nota', 'p-gil', D(0), '09:20', { trabalhoId: 't-cozinha', tarefaId: e[6].t.id, nota: 'Módulos inferiores montados. Faltam os superiores.', fotos: ['ex:cozinha-vitrina.webp'] });
 
   e = trabalho({ id: 't-roupeiro', modelo: 'mobiliario', nome: 'Roupeiro do quarto principal', cliente: 'Cliente exemplo B', local: 'Maputo, Sommerschield', coord: 'p-carla', inicio: -30, feitas: 8, resp: interiores('p-carla'), foto: 'roupeiro', prim: 'ORC exemplo 97' });
   marcar('t-roupeiro', e[8].t, 'p-gil', D(0));
   ev('tarefa.estado', 'p-gil', D(0), '10:40', { trabalhoId: 't-roupeiro', tarefaId: e[8].t.id, para: 'pronta', nota: 'Pronto para sair da fábrica.', fotos: ['ex:roupeiro.webp'] });
 
-  e = trabalho({ id: 't-sala', modelo: 'design', nome: 'Projecto da sala e hall', cliente: 'Cliente exemplo C', local: 'Matola, Bairro da Liberdade', coord: 'p-carla', inicio: -12, feitas: 3, resp: interiores('p-carla'), foto: 'movel-tv' });
+  e = trabalho({ id: 't-sala', modelo: 'design', nome: 'Projecto da sala e hall', cliente: 'Cliente exemplo C', local: 'Matola, Bairro da Liberdade', coord: 'p-carla', inicio: -12, feitas: 3, resp: interiores('p-carla'), foto: 'sala-tv' });
   ev('tarefa.estado', 'p-fatima', D(-6), '09:00', { trabalhoId: 't-sala', tarefaId: e[3].t.id, para: 'curso' });
+
+  e = trabalho({ id: 't-wcsus', modelo: 'design', nome: 'Casa de banho com móvel suspenso', cliente: 'Cliente exemplo I', local: 'Maputo, Triunfo', coord: 'p-carla', inicio: -4, feitas: 2, resp: interiores('p-carla'), foto: 'wc-suspenso' });
+  ev('tarefa.estado', 'p-fatima', D(0), '08:30', { trabalhoId: 't-wcsus', tarefaId: e[2].t.id, para: 'curso' });
+  trabalho({ id: 't-escritorio', modelo: 'design', nome: 'Escritório em casa', cliente: 'Cliente exemplo J', local: 'Maputo, Central', coord: 'p-carla', inicio: -18, feitas: 4, resp: interiores('p-carla'), foto: 'escritorio-geral' });
 
   const pedras = (coord: string) => (_: string, et: string) => et.startsWith('Orçamento') ? coord : 'p-ivo';
   e = trabalho({ id: 't-granito', modelo: 'granito', nome: 'Tampo de granito da cozinha', cliente: 'Cliente exemplo A', local: 'Matola, Bairro Fomento', coord: 'p-dinis', inicio: -10, feitas: 4, resp: pedras('p-dinis'), foto: 'cozinha-preta', prim: 'ORC exemplo 102' });
@@ -97,15 +101,20 @@ export function projectoExemplo(): [string, string, number, any][] {
   const img = (n: string) => ({ id: `ex:${n}.webp`, nome: `${n}.jpg`, ext: 'jpg', tam: 180000 });
   const doc = (quem: string, dia: number, trabalhoId: string, docId: string, tipo: string, titulo: string, ficheiros: any[], x: any = {}): [string, string, number, any] => ['doc.guardado', quem, dia, { trabalhoId, docId, tipo, titulo, ficheiros, nota: '', valor: null, ...x }];
   const est = (quem: string, dia: number, trabalhoId: string, docId: string, para: string): [string, string, number, any] => ['doc.estado', quem, dia, { trabalhoId, docId, para }];
-  const F = 'p-fatima', C = 'p-carla', S = 't-sala', K = 't-cozinha';
+  const F = 'p-fatima', C = 'p-carla', S = 't-sala', K = 't-cozinha', R = 't-roupeiro', W = 't-wcsus', O = 't-escritorio';
   return [
     ['cliente.guardado', C, -9, { trabalhoId: S, campos: { imovel: 'Moradia', tipologia: 'T3', quer: 'Sala clara, com móvel de TV suspenso e luz indirecta.', precisa: 'Arrumação fechada junto à entrada e espaço para seis pessoas.', tem: 450000 } }],
     doc(F, -8, S, 'd-s1', 'levantamento', 'Visita à sala', [img('sala-tecto')], { nota: 'Pé-direito de 2,80 m. Duas janelas a norte.' }), est(C, -7, S, 'd-s1', 'aprovado'),
-    doc(F, -7, S, 'd-s2', 'referencia', 'Ideias do cliente', [img('closet'), img('movel-tv')]),
+    doc(F, -7, S, 'd-s2', 'referencia', 'Ideias do cliente', [img('sala-tv'), img('closet')]),
     doc(F, -4, S, 'd-s3', 'projecto', 'Planta da sala', [{ id: 'ex:planta-exemplo.pdf', nome: 'planta-exemplo.pdf', ext: 'pdf', tam: 2000 }, { id: 'ex:planta-exemplo.dxf', nome: 'planta-exemplo.dxf', ext: 'dxf', tam: 16000 }]), est(F, -3, S, 'd-s3', 'pendente'),
     doc(C, -2, S, 'd-s4', 'proposta', 'Proposta inicial', [], { valor: 520000, nota: 'Inclui móvel de TV, tecto falso e iluminação.' }), est(C, -2, S, 'd-s4', 'pendente'),
     doc(C, -1, S, 'd-s5', 'alteracao', 'Trocar a madeira por branco mate', [], { nota: 'Pedido por telefone.' }),
     ['cliente.guardado', C, -9, { trabalhoId: K, campos: { imovel: 'Moradia', tipologia: 'T4', quer: 'Ilha grande com bancos.', precisa: 'Mais bancada junto ao fogão.', tem: 900000 } }],
-    doc(F, -8, K, 'd-k1', 'apresentacao', 'Cozinha final', [img('cozinha-ilha')]), est(C, -7, K, 'd-k1', 'aprovado'),
+    doc(F, -8, K, 'd-k1', 'apresentacao', 'Cozinha final', [img('cozinha-vitrina')]), est(C, -7, K, 'd-k1', 'aprovado'),
+    doc(F, -8, R, 'd-r1', 'apresentacao', 'Quarto com roupeiro espelhado', [img('quarto-roupeiro')]), est(C, -7, R, 'd-r1', 'aprovado'),
+    ['cliente.guardado', C, -2, { trabalhoId: W, campos: { imovel: 'Apartamento', tipologia: 'T3', quer: 'Madeira com preto e espelho redondo com luz.', precisa: 'Arrumação alta e um nicho para produtos.' } }],
+    doc(F, -1, W, 'd-w1', 'referencia', 'Ideia para a casa de banho', [img('wc-suspenso')]),
+    ['cliente.guardado', C, -9, { trabalhoId: O, campos: { imovel: 'Apartamento', tipologia: 'T2', quer: 'Madeira, painel preto e canto do café.', precisa: 'Três lugares de trabalho e estante para livros.' } }],
+    doc(F, -2, O, 'd-o1', 'apresentacao', 'Escritório em 3D', [img('escritorio-estante'), img('escritorio-mesa'), img('escritorio-geral')]), est(F, -1, O, 'd-o1', 'pendente'),
   ];
 }
