@@ -94,7 +94,7 @@ function App() {
       <div class="pe"><Ligacao v={v} /><Sino key={v.eu.id} activo={activo === 'avisos'} /><a class="ajuda" href="#/tutorial"><CircleHelp size={18} /><span>Como usar</span></a><a class="eu" href="#/conta"><Avatar id={v.eu.id} tam={38} /><strong>{v.eu.nome}</strong><span>{PAPEIS[v.eu.papel]}</span></a></div>
     </header>
     <main>
-      <PedirAvisos />{v.exemplo && <p class="faixa">Dados de exemplo</p>}
+      <PedirAvisos />{v.exemplo && activo === 'conta' && <p class="faixa">Dados de exemplo</p>}
       {v.recusados.length > 0 && activo !== 'envios' && <a class="faixa alerta" href="#/envios">{v.recusados.length === 1 ? 'Um registo não foi aceite.' : `${v.recusados.length} registos não foram aceites.`} Ver porquê</a>}
       {activo === 'tutorial' ? <Tutorial key={v.eu.id} papel={v.eu.papel} fim={() => { location.hash = '#/inicio'; }} /> : <Pagina v={v} r={r} />}
     </main><Conversas key={`c-${v.eu.id}`} p={r.p} /><Popup />{v.eu.papel === 'tecnico' && <Feito />}

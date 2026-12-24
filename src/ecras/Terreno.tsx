@@ -11,7 +11,7 @@ type Item = { t: Trabalho; e: Etapa; x: Tarefa; presa: boolean };
 const Lista = ({ lista }: { lista: Item[] }) => <ul class="obras">{lista.map(({ t, x, presa }) => {
   const I = x.estado === 'pronta' ? CheckCheck : x.estado === 'bloqueada' || x.devolvida ? AlertTriangle : presa ? Lock : Hammer, p = prazoCurto(x);
   return <li key={x.id} class={x.estado === 'pronta' ? 'concluida' : ''}><a href={`#/tarefa/${t.id}/${x.id}`}><span class="figura">{x.referencias[0] ? <img src={urlFoto(x.referencias[0])} alt="" /> : <I size={26} />}</span>
-    <span><strong>{x.nome}</strong><span>{t.nome}</span><Prio x={x} /><b class={p === 'Atrasado' || x.devolvida ? 'tarde' : ''}>{x.devolvida ? 'Corrigir' : x.estado === 'pronta' ? 'Terminado' : x.estado === 'bloqueada' ? 'Parado' : presa ? 'Ainda não' : p}</b></span><ChevronRight size={24} /></a></li>;
+    <span><strong>{x.nome}</strong><span>{t.nome}</span><Prio x={x} /><b class={`sit ${presa ? 'espera' : x.estado} ${p === 'Atrasado' || x.devolvida ? 'tarde' : ''}`}>{x.devolvida ? 'Corrigir' : x.estado === 'pronta' ? 'Terminado' : x.estado === 'bloqueada' ? 'Parado' : presa ? 'Ainda não' : p}</b></span><ChevronRight size={24} /></a></li>;
 })}</ul>;
 
 /** Abre logo no trabalho do momento. Os outros ficam por baixo. */

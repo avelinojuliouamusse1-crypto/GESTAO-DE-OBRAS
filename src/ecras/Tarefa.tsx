@@ -2,11 +2,11 @@ import { useState } from 'preact/hooks';
 import { AlertTriangle, ArrowLeft, Camera, Check, MapPin, Play, Plus, X } from 'lucide-preact';
 import { emCurso, limiteDe, porOuvir, porResolver } from '../../partilhado/calculos.ts';
 import { curta } from '../../partilhado/datas.ts';
-import { acharTarefa, gere, pontos, travadaPor } from '../../partilhado/estado.ts';
+import { acharTarefa, chefia, gere, pontos, travadaPor } from '../../partilhado/estado.ts';
 import { ESPERAS, ESTADOS_PROBLEMA, TIPOS_PROBLEMA, type Estado as EstadoGeral, type Marca, type Problema, type Registo, type Tarefa as TarefaT, type Trabalho } from '../../partilhado/tipos.ts';
 import { agir, pode, urlFoto, useVista, uuid, type Foto } from '../dados.ts';
 import { EscolherSom, Som } from '../som.tsx';
-import { Barra, EscolherFotos, Estado, Expandir, Cronologia, Fotos, Janela, nomeDe, Prio, quando, Remover, useAccao, Vazio } from '../ui.tsx';
+import { Barra, EscolherFotos, Estado, Expandir, Cronologia, Fotos, Janela, nomeDe, NotaOpcional, Prio, quando, Remover, useAccao, Vazio } from '../ui.tsx';
 
 export function CartaoProblema({ p, podeGerir, comTrabalho }: { p: Problema; podeGerir: boolean; comTrabalho?: boolean }) {
   const v = useVista(), [nota, setNota] = useState(''), [aberto, setAberto] = useState(false), a = useAccao(), t = v.s.trabalhos[p.trabalhoId];
@@ -34,14 +34,13 @@ export function Recados({ lista, comTarefa }: { lista: Registo[]; comTarefa?: bo
     return <li key={r.id} class="com-x recado"><div><strong>{nomeDe(r.pessoa)}</strong><span>{comTarefa && <a href={`#/tarefa/${r.trabalhoId}/${r.tarefaId}`}>{t.nome}, {x?.nome}</a>} {quando(r.hora)}</span></div><Som id={r.audio!} /><button class="botao claro" onClick={() => a.fazer(() => agir('registo.ouvido', { trabalhoId: r.trabalhoId, registoId: r.id }))}><Check size={16} />Já ouvi</button></li>; })}</ul>{a.erro}</section>;
 }
 export function NovoProblema({ trabalhoId, tarefaId, fechar, jaParado }: { trabalhoId: string; tarefaId?: string; fechar: () => void; jaParado?: boolean }) {
-  const [tipo, setTipo] = useState(''), [parado, setParado] = useState<boolean | null>(jaParado ? true : tarefaId ? null : false), [espera, setEspera] = useState('MQS'), [nota, setNota] = useState(''), [fotos, setFotos] = useState<Foto[]>([]), a = useAccao();
-  return <Janela titulo={jaParado ? 'Porque está parado?' : 'Comunicar problema'} fechar={fechar}><form onSubmit={e => { e.preventDefault(); a.fazer(() => agir('problema.aberto', { id: uuid(), trabalhoId, tarefaId, tipo, nota, espera, bloqueia: !!parado }, fotos), fechar); }}>
+  const [tipo, setTipo] = useState(''), [parado, setParado] = useState<boolean | null>(jaParado ? true : tarefaId ? null : false), [espera, setEspera] = useState('MQS'), [nota, setNota] = useState(''), [fotos, setFotos] = useState<Foto[]>([]), [som, setSom] = useState<Foto | null>(null), a = useAccao(), escritorio = chefia(useVista().eu!);
+  return <Janela titulo={jaParado ? 'Porque está parado?' : 'Comunicar problema'} fechar={fechar}><form onSubmit={e => { e.preventDefault(); a.fazer(() => agir('problema.aberto', { id: uuid(), trabalhoId, tarefaId, tipo, nota, espera, bloqueia: !!parado }, som ? [...fotos, som] : fotos), fechar); }}>
     <fieldset><legend>O que aconteceu?</legend><div class="opcoes">{TIPOS_PROBLEMA.map(x => <label key={x}><input type="radio" name="tipo" required checked={tipo === x} onChange={() => setTipo(x)} /><span>{x}</span></label>)}</div></fieldset>
     {tarefaId && !jaParado && <fieldset><legend>Consegue continuar?</legend><div class="opcoes"><label><input type="radio" name="parado" required checked={parado === false} onChange={() => setParado(false)} /><span>Sim, continuo</span></label><label><input type="radio" name="parado" checked={parado === true} onChange={() => setParado(true)} /><span>Não, está parado</span></label></div></fieldset>}
-    {parado && <fieldset><legend>À espera de quem?</legend><div class="opcoes">{ESPERAS.map(x => <label key={x}><input type="radio" name="espera" checked={espera === x} onChange={() => setEspera(x)} /><span>{x}</span></label>)}</div></fieldset>}
-    <EscolherFotos fotos={fotos} set={setFotos} />
-    <label>Explique, se for preciso<textarea value={nota} onInput={e => setNota(e.currentTarget.value)} maxLength={2000} /></label>
-    {a.erro}<button class="botao cheio" disabled={a.ocupado}>Comunicar problema</button></form></Janela>;
+    {parado && escritorio && <fieldset><legend>À espera de quem?</legend><div class="opcoes">{ESPERAS.map(x => <label key={x}><input type="radio" name="espera" checked={espera === x} onChange={() => setEspera(x)} /><span>{x}</span></label>)}</div></fieldset>}
+    <EscolherFotos fotos={fotos} set={setFotos} /><EscolherSom som={som} set={setSom} nome="Explicar por voz" /><NotaOpcional nota={nota} set={setNota} />
+    {a.erro}<button class="botao cheio" disabled={a.ocupado}>Enviar</button></form></Janela>;
 }
 /** Texto, fotografias e voz que explicam o que se quer. */
 export function CampoInstrucoes({ texto, setTexto, fotos, setFotos, som, setSom }: { texto: string; setTexto: (x: string) => void; fotos: Foto[]; setFotos: (f: Foto[]) => void; som: Foto | null; setSom: (s: Foto | null) => void }) {
@@ -64,14 +63,14 @@ const activas = (s: EstadoGeral) => Object.values(s.pessoas).filter(p => p.activ
 /** Dar uma tarefa por pronta. */
 export function Entregar({ t, x, fechar }: Accao) {
   const v = useVista(), [fotos, setFotos] = useState<Foto[]>([]), [nota, setNota] = useState(''), [quem, setQuem] = useState(''), a = useAccao(), porOutro = gere(v.eu!, t) && x.resp !== v.eu!.id;
-  const falta = pontos(x).filter(l => l.marca === null).length, falha = pontos(x).some(l => l.marca === 'falha');
+  const falta = pontos(x).filter(l => l.marca === null).length, falha = pontos(x).some(l => l.marca === 'falha'), pede = x.foto && !x.temFoto;
   return <Janela titulo="Está pronto" fechar={fechar}><form onSubmit={e => { e.preventDefault(); const ex = porOutro ? quem || x.resp : null; a.fazer(() => agir('tarefa.estado', { trabalhoId: t.id, tarefaId: x.id, de: x.estado, para: 'pronta', nota, ...(ex ? { executante: ex } : {}) }, fotos), fechar); }}>
     {falta > 0 && <p class="erro">Falta responder a {falta === 1 ? 'um ponto' : `${falta} pontos`} da lista. <button type="button" class="ligacao" onClick={fechar}>Ir para a lista</button></p>}
     {falha && <p class="erro">Há um ponto com falha. Corrija-o ou comunique um problema.</p>}
-    <EscolherFotos fotos={fotos} set={setFotos} obrigatoria={x.foto && !x.temFoto} />
+    {pede && <EscolherFotos fotos={fotos} set={setFotos} obrigatoria />}
     {porOutro && <label>Quem fez<select value={quem || (x.resp ?? '')} onChange={e => setQuem(e.currentTarget.value)} required><option value="">Escolher</option>{activas(v.s).map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>}
-    <label>Nota (se quiser)<textarea value={nota} onInput={e => setNota(e.currentTarget.value)} maxLength={2000} /></label>
-    {a.erro}<button class="botao cheio" disabled={a.ocupado || falta > 0 || falha || (x.foto && !x.temFoto && !fotos.length)}>Entregar</button></form></Janela>;
+    {pede ? <NotaOpcional nota={nota} set={setNota} /> : <Expandir titulo="Juntar fotografia ou nota"><EscolherFotos fotos={fotos} set={setFotos} /><label>Nota<textarea value={nota} onInput={e => setNota(e.currentTarget.value)} maxLength={2000} /></label></Expandir>}
+    {a.erro}<button class="botao cheio" disabled={a.ocupado || falta > 0 || falha || (pede && !fotos.length)}>Entregar</button></form></Janela>;
 }
 export function Devolver({ t, x, fechar }: Accao) {
   const [fotos, setFotos] = useState<Foto[]>([]), [nota, setNota] = useState(''), [som, setSom] = useState<Foto | null>(null), a = useAccao();
@@ -79,9 +78,9 @@ export function Devolver({ t, x, fechar }: Accao) {
     <label>O que falta corrigir?<textarea value={nota} onInput={e => setNota(e.currentTarget.value)} required={!som} maxLength={2000} /></label><EscolherSom som={som} set={setSom} nome="Explicar por voz" /><EscolherFotos fotos={fotos} set={setFotos} />{a.erro}<button class="botao cheio" disabled={a.ocupado}>Devolver</button></form></Janela>;
 }
 export function FotoOuNota({ t, x, fechar }: Accao) {
-  const [fotos, setFotos] = useState<Foto[]>([]), [nota, setNota] = useState(''), a = useAccao();
-  return <Janela titulo="Foto ou nota" fechar={fechar}><form onSubmit={e => { e.preventDefault(); a.fazer(() => agir('tarefa.nota', { trabalhoId: t.id, tarefaId: x.id, nota }, fotos), fechar); }}>
-    <EscolherFotos fotos={fotos} set={setFotos} /><label>Nota<textarea value={nota} onInput={e => setNota(e.currentTarget.value)} maxLength={2000} /></label>{a.erro}<button class="botao cheio" disabled={a.ocupado || (!nota.trim() && !fotos.length)}>Enviar</button></form></Janela>;
+  const [fotos, setFotos] = useState<Foto[]>([]), [nota, setNota] = useState(''), [som, setSom] = useState<Foto | null>(null), a = useAccao();
+  return <Janela titulo="Foto ou voz" fechar={fechar}><form onSubmit={e => { e.preventDefault(); a.fazer(() => agir('tarefa.nota', { trabalhoId: t.id, tarefaId: x.id, nota }, som ? [...fotos, som] : fotos), fechar); }}>
+    <EscolherFotos fotos={fotos} set={setFotos} /><EscolherSom som={som} set={setSom} /><NotaOpcional nota={nota} set={setNota} />{a.erro}<button class="botao cheio" disabled={a.ocupado || (!nota.trim() && !fotos.length && !som)}>Enviar</button></form></Janela>;
 }
 /** Pessoa, prazo e prioridade. Cada mudança fica logo guardada. */
 export function Planear({ t, x }: { t: Trabalho; x: TarefaT }) {
@@ -98,7 +97,7 @@ export function Pontos({ t, x, responde }: { t: Trabalho; x: TarefaT; responde: 
   const muda = pode('tarefa.lista', { ...base, juntar: ['x'] }), modelos = muda ? Object.values(v.s.modelos).flatMap(m => m.etapas.flatMap(e => e.tarefas.filter(y => y.lista?.length).map(y => ({ nome: `${m.nome}: ${y.nome}`, lista: y.lista! })))) : [];
   if (!l.length && !muda) return null;
   const marcar = (i: number, m: Marca) => a.fazer(() => agir('tarefa.marca', { ...base, item: i, marca: x.lista[i].marca === m ? null : m })), juntar = (juntar: string[]) => a.fazer(() => agir('tarefa.lista', { ...base, juntar }), () => setNovo(''));
-  const editor = muda && <div class="junta-ponto"><form class="linha" onSubmit={e => { e.preventDefault(); juntar([novo]); }}><input value={novo} onInput={e => setNovo(e.currentTarget.value)} placeholder="Ex.: Primeira demão" aria-label="Ponto novo" maxLength={200} required /><button class="botao claro" disabled={a.ocupado}><Plus size={16} />Juntar</button></form>
+  const editor = muda && <div class="junta-ponto"><form class="linha" onSubmit={e => { e.preventDefault(); juntar([novo]); }}><input value={novo} onInput={e => setNovo(e.currentTarget.value)} placeholder="Ponto novo" aria-label="Ponto novo" maxLength={200} required /><button class="botao claro" disabled={a.ocupado}><Plus size={16} />Juntar</button></form>
     {modelos.length > 0 && <label>Usar a lista de um modelo<select value="" onChange={e => { const k = e.currentTarget.value; e.currentTarget.value = ''; if (!k) return; const novos = modelos[Number(k)].lista.filter(y => !l.some(p => p.texto === y)); if (novos.length) juntar(novos); }}><option value="">Escolher</option>{modelos.map((m, i) => <option key={i} value={i}>{m.nome}</option>)}</select></label>}</div>;
   if (!l.length) return <Expandir titulo="Juntar pontos a conferir">{editor}{a.erro}</Expandir>;
   return <section class="cartao"><div class="cabeca"><h2>Pontos a conferir</h2><span class="n">{feitos} de {l.length}</span></div><Barra pct={Math.round(feitos / l.length * 100)} nome={`${feitos} de ${l.length} pontos conferidos`} />
@@ -132,11 +131,11 @@ export function Tarefa({ trabalhoId, tarefaId }: { trabalhoId: string; tarefaId:
     {podeRegistar && (x.estado === 'fazer' || x.estado === 'curso') && <div class="accoes">
       {x.estado === 'fazer' ? <button class="botao grande" onClick={() => estado('curso')} disabled={a.ocupado}><Play size={19} />Começar</button>
         : <button class="botao grande" onClick={() => setJanela('pronta')}><Check size={21} />Está pronto</button>}
-      <div class="linha"><button class="botao claro cheio" onClick={() => setJanela('nota')}><Camera size={18} />Foto ou nota</button><button class="botao claro cheio" onClick={() => setJanela('problema')}><AlertTriangle size={18} />Problema</button></div>
+      <div class="linha"><button class="botao claro cheio" onClick={() => setJanela('nota')}><Camera size={18} />Foto ou voz</button><button class="botao claro cheio" onClick={() => setJanela('problema')}><AlertTriangle size={18} />Problema</button></div>
     </div>}
-    {g && activo && x.estado === 'pronta' && <div class="accoes">{x.feitaPor === eu.id ? <div class="aviso neutro"><strong>Falta outra pessoa verificar</strong><p>Quem faz a tarefa não a verifica.</p></div>
+    {g && activo && x.estado === 'pronta' && <div class="accoes">{x.feitaPor === eu.id ? <div class="aviso neutro"><strong>Falta outra pessoa verificar</strong></div>
       : <div class="linha"><button class="botao cheio" onClick={() => estado('verificada')} disabled={a.ocupado}><Check size={18} />Está bem feito</button><button class="botao claro cheio" onClick={() => setJanela('devolver')}>Devolver</button></div>}</div>}
-    {meu && activo && x.estado === 'pronta' && x.feitaPor === eu.id && <button class="ligacao" onClick={() => estado('curso')}>Enganei-me, ainda não está pronto</button>}
+    {meu && activo && x.estado === 'pronta' && x.feitaPor === eu.id && <button class="ligacao" onClick={() => estado('curso')}>Ainda não está pronto</button>}
 
     {problemas.filter(p => p.estado !== 'fechado').map(p => <CartaoProblema key={p.id} p={p} podeGerir={g || meu} />)}
     {pontos(x).length > 0 && <Pontos t={t} x={x} responde={podeRegistar && ['fazer', 'curso'].includes(x.estado)} />}

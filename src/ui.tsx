@@ -29,8 +29,8 @@ export function quando(iso: string) {
   return `${curta(paraDia(d))}, ${h}`;
 }
 const ICONE_T = { fazer: Circle, curso: CircleDot, bloqueada: Lock, pronta: Check, verificada: CheckCheck };
-const COR_T = { fazer: 'cinza', curso: 'azul', bloqueada: 'preto', pronta: 'ambar', verificada: 'verde' };
-export const Estado = ({ e }: { e: EstadoTarefa }) => { const I = ICONE_T[e]; return <span class={`selo ${COR_T[e]}`}><I size={14} />{ESTADOS_TAREFA[e]}</span>; };
+/** Certo nas terminadas; cor própria em curso, por fazer e bloqueada. */
+export const Estado = ({ e }: { e: EstadoTarefa }) => { const I = ICONE_T[e]; return <span class={`selo est ${e}`}><i><I size={13} strokeWidth={3} /></i>{ESTADOS_TAREFA[e]}</span>; };
 const ICONE_S = { bloqueado: Lock, atrasado: AlertTriangle, parado: MoonStar, risco: Clock, dia: Check, suspenso: Pause, concluido: CheckCheck };
 export const COR_S: Record<Situacao, string> = { bloqueado: 'preto', atrasado: 'laranja', parado: 'cinza', risco: 'ambar', dia: 'verde', suspenso: 'cinza', concluido: 'verde' };
 export const Selo = ({ s }: { s: Situacao }) => { const I = ICONE_S[s]; return <span class={`selo ${COR_S[s]}`}><I size={14} />{SITUACOES[s]}</span>; };
@@ -50,7 +50,7 @@ export function Fotos({ ids }: { ids: string[] }) {
   const [ver, setVer] = useState<string | null>(null);
   if (!ids.length) return null;
   return <div class="fotos">{ids.map(i => <Miniatura key={i} id={i} onClick={() => setVer(i)} />)}
-    {ver && <Janela titulo="Fotografia" fechar={() => setVer(null)}><img class="grande" src={urlFoto(ver)} alt="Fotografia enviada" />{ver.startsWith('ex:') && <p class="dica">Imagem usada só como exemplo.</p>}</Janela>}
+    {ver && <Janela titulo="Fotografia" fechar={() => setVer(null)}><img class="grande" src={urlFoto(ver)} alt="Fotografia enviada" /></Janela>}
   </div>;
 }
 export function Janela({ titulo, fechar, children }: { titulo: string; fechar: () => void; children: ComponentChildren }) {
@@ -75,7 +75,7 @@ export function EscolherFotos({ fotos, set, obrigatoria }: { fotos: Foto[]; set:
     <div class="fotos">{fotos.map(f => <span class="mini" key={f.id}><img src={f.url} alt="Fotografia por enviar" /><button class="tira" type="button" aria-label="Retirar fotografia" onClick={() => set(fotos.filter(x => x !== f))}><X size={15} /></button></span>)}</div>
     {fotos.length < 6 && <div class="linha"><label class="botao claro cheio"><Camera size={18} />{fotos.length ? 'Tirar outra' : 'Tirar fotografia'}<input type="file" accept="image/*" capture="environment" onChange={juntar} /></label>
       <label class="botao claro">Galeria<input type="file" accept="image/*" multiple onChange={juntar} /></label></div>}
-    {(msg || (obrigatoria && !fotos.length)) && <p class="dica" role="status">{msg || 'Esta tarefa precisa de uma fotografia.'}</p>}
+    {(msg || (obrigatoria && !fotos.length)) && <p class="dica" role="status">{msg || 'Falta a fotografia.'}</p>}
   </div>;
 }
 const PASSO: [RegExp, any][] = [[/^problema/, AlertTriangle], [/criad/, Plus], [/instrucoes|editada|lista|prazo/, Pencil], [/marca/, ListChecks]];
@@ -85,8 +85,9 @@ export function Cronologia({ trabalhoId, tarefaId }: { trabalhoId: string; taref
   const l = vista.s.registos.filter(r => r.tarefaId === tarefaId || r.tarefas?.includes(tarefaId)), nasceu = l.some(r => r.tipo === 'tarefa.criada') ? null : vista.s.registos.find(r => r.tipo === 'trabalho.criado' && r.trabalhoId === trabalhoId);
   return <Historico linha lista={nasceu ? [{ ...nasceu, texto: 'Criou a tarefa, com o trabalho' }, ...l] : l} />;
 }
-export function Historico({ lista, comTrabalho, max = 12, linha }: { lista: Registo[]; comTrabalho?: boolean; max?: number; linha?: boolean }) {
-  const [n, setN] = useState(max);
+export function Historico({ lista, comTrabalho, max = 6, linha }: { lista: Registo[]; comTrabalho?: boolean; max?: number; linha?: boolean }) {
+  // Na lista do que eu próprio enviei, o meu nome não se repete e mostra-se menos.
+  const soEu = !!comTrabalho && lista.every(r => r.pessoa === vista.eu?.id), [n, setN] = useState(soEu ? 6 : max);
   const o = [...lista].sort((a, b) => a.hora < b.hora ? 1 : a.hora > b.hora ? -1 : 0);
   if (!o.length) return <Vazio>Ainda não há registos.</Vazio>;
   return <><ol class={`historico ${linha ? 'cronologia' : ''}`}>{o.slice(0, n).map(r => {
@@ -95,7 +96,7 @@ export function Historico({ lista, comTrabalho, max = 12, linha }: { lista: Regi
     const tar = r.tarefaId ? t?.etapas.flatMap(e => e.tarefas).find(x => x.id === r.tarefaId) : null;
     const I = linha ? iconePasso(r) : null;
     return <li key={r.id}>{I && <i aria-hidden="true"><I size={15} /></i>}
-      <p><strong>{nomeDe(r.pessoa)}</strong> <span class="texto">{r.texto}</span></p>
+      <p>{!soEu && <strong>{nomeDe(r.pessoa)}</strong>} <span class="texto">{r.texto}</span></p>
       {!linha && (tar || (comTrabalho && t)) && <p class="onde">{comTrabalho && t && <a href={`#/trabalho/${t.id}`}>{t.nome}</a>}{comTrabalho && t && tar && ' · '}{tar?.nome}</p>}
       {r.nota && <p class="nota">{r.nota}</p>}
       {r.audio && <Som id={r.audio} nome="Ouvir recado" />}<Fotos ids={r.fotos} />
@@ -120,6 +121,10 @@ export const Logo = () => <span class="logo-mqs"><b>MQS</b><small>Matola Quick S
 export function Expandir({ titulo, n, aberto, children }: { titulo: string; n?: number; aberto?: boolean; children: ComponentChildren }) {
   const [a, setA] = useState(!!aberto);
   return <details class="expandir" open={a} onToggle={e => setA(e.currentTarget.open)}><summary><ChevronRight size={16} />{titulo}{n !== undefined && <span class="n">{n}</span>}</summary>{a && <div class="aberto">{children}</div>}</details>;
+}
+/** Escrever é sempre opcional: o campo fica atrás de uma seta. */
+export function NotaOpcional({ nota, set, titulo = 'Escrever uma nota' }: { nota: string; set: (x: string) => void; titulo?: string }) {
+  return <Expandir titulo={titulo}><label><span class="oculto">Nota</span><textarea value={nota} onInput={e => set(e.currentTarget.value)} maxLength={2000} /></label></Expandir>;
 }
 /** Botão de remover com confirmação. Com `motivo`, pede a razão. */
 export function Remover({ oque, aviso, accao, depois, motivo, icone, titulo, verbo = 'Remover' }: { titulo?: string; oque: string; aviso?: string; accao: (nota?: string) => Promise<string | null>; depois?: () => void; motivo?: boolean; icone?: boolean; verbo?: string }) {

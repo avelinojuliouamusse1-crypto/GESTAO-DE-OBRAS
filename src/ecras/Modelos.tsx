@@ -6,8 +6,8 @@ import { Expandir, Janela, Remover, useAccao, Vazio } from '../ui.tsx';
 
 export function Modelos() {
   const v = useVista();
-  return <><div class="cabeca"><h1>Modelos</h1><a class="botao" href="#/modelos/novo"><Plus size={16} />Novo modelo</a></div>
-    {(Object.keys(AREAS) as Area[]).map(a => <section key={a}><h2>{AREAS[a]}</h2><ul class="simples">{Object.values(v.s.modelos).filter(m => m.area === a).map(m => <li key={m.id}><a href={`#/modelos/${m.id}`}><div><strong>{m.nome}</strong><span>{m.etapas.length} etapas</span></div>{!m.activo && <span class="selo cinza">Fora de uso</span>}<ChevronRight size={16} /></a></li>)}</ul></section>)}
+  return <><div class="cabeca"><h1>Modelos</h1><a class="botao" href="#/modelos/novo"><Plus size={16} />Novo</a></div>
+    {(Object.keys(AREAS) as Area[]).map(a => <section key={a}><h2>{AREAS[a]}</h2><ul class="simples">{Object.values(v.s.modelos).filter(m => m.area === a).map(m => <li key={m.id}><a href={`#/modelos/${m.id}`}><div><strong>{m.nome}</strong></div>{!m.activo && <span class="selo cinza">Fora de uso</span>}<ChevronRight size={16} /></a></li>)}</ul></section>)}
     <Etiquetas /></>;
 }
 function Etiquetas() {

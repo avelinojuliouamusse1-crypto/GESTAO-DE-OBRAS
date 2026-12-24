@@ -8,7 +8,7 @@ import { TIPOS_PROBLEMA, type Tarefa, type Trabalho } from '../../partilhado/tip
 import { agir, pode, prepararFoto, useVista, uuid, vista, type Foto } from '../dados.ts';
 import { Gravar, LerAlto, Som } from '../som.tsx';
 import { MateriaisTerreno } from './Materiais.tsx';
-import { Fotos, nomeDe, Prio, useAccao, Vazio } from '../ui.tsx';
+import { Expandir, Fotos, nomeDe, Prio, useAccao, Vazio } from '../ui.tsx';
 
 export function prazoCurto(x: Tarefa) {
   const d = diferenca(hoje(), x.prazo);
@@ -103,8 +103,8 @@ export function TarefaTerreno({ trabalhoId, tarefaId, voltar }: { trabalhoId: st
       {x.estado === 'curso' && <button type="button" class="b-t alto bom" onClick={() => setVer('fim')}><Check size={36} />Terminar</button>}</div>}
     {Ligar}
     {x.estado === 'pronta' && x.feitaPor === eu.id && activo && <button type="button" class="ligacao" onClick={() => estado('curso')}>Ainda não acabei</button>}
-    {meus.length > 0 && <section class="enviados"><h2>O que enviou</h2><ul>{meus.map(r => <li key={r.id}>{r.audio && <><Som id={r.audio} nome="Recado" />{r.ouvido && <span class="visto"><CheckCheck size={16} />Ouvido</span>}</>}<Fotos ids={r.fotos} />
-      {pode('registo.retirado', { ...base, registoId: r.id }) && <button type="button" class="so-icone" aria-label="Apagar" onClick={() => { if (confirm('Apagar?')) a.fazer(() => agir('registo.retirado', { ...base, registoId: r.id })); }}><X size={21} /></button>}</li>)}</ul></section>}
+    {meus.length > 0 && <section class="enviados"><Expandir titulo="O que enviou" n={meus.length}><ul>{meus.map(r => <li key={r.id}>{r.audio && <><Som id={r.audio} nome="Recado" />{r.ouvido && <span class="visto"><CheckCheck size={16} />Ouvido</span>}</>}<Fotos ids={r.fotos} />
+      {pode('registo.retirado', { ...base, registoId: r.id }) && <button type="button" class="so-icone" aria-label="Apagar" onClick={() => { if (confirm('Apagar?')) a.fazer(() => agir('registo.retirado', { ...base, registoId: r.id })); }}><X size={21} /></button>}</li>)}</ul></Expandir></section>}
     {ver === 'lista' && <ListaTerreno t={t} x={x} fechar={() => setVer('')} />}{ver === 'problema' && <Problema t={t} x={x} fechar={() => setVer('')} />}{ver === 'fim' && <Terminar t={t} x={x} fechar={() => setVer('')} problema={() => setVer('problema')} />}
   </article>;
 }

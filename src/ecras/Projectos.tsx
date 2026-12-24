@@ -1,5 +1,5 @@
 import { AlertTriangle, ArrowLeft, ChevronRight, Clock, Images, Leaf } from 'lucide-preact';
-import { porAcabar, tarefas } from '../../partilhado/calculos.ts';
+import { porAcabar } from '../../partilhado/calculos.ts';
 import { curta, hoje } from '../../partilhado/datas.ts';
 import { travadaPor } from '../../partilhado/estado.ts';
 import { capa, relevancia, type Relevancia } from '../../partilhado/projecto.ts';
@@ -17,12 +17,13 @@ function Capa({ t }: { t: Trabalho }) { const v = useVista(), c = capa(v.s, t); 
 /** Projectos em imagens, por ordem do que pede atenção primeiro. */
 export function Projectos() {
   const v = useVista(), h = hoje(), todos = Object.values(v.s.trabalhos), l = todos.filter(t => t.estado !== 'concluido').map(t => ({ t, r: relevancia(t, v.eu!.id, h) })).sort((a, b) => b.r.nivel - a.r.nivel || (a.r.prazo < b.r.prazo ? -1 : 1)), feitos = todos.filter(t => t.estado === 'concluido');
-  const cartao = (t: Trabalho, r?: Relevancia) => <li key={t.id}><a class="proj" href={`#/trabalho/${t.id}`}><Capa t={t} />{r && <Motivo r={r} />}<span class="leg"><strong>{t.nome}</strong><span>{[t.cliente, t.ficha.tipologia].filter(Boolean).join(' · ')}</span></span></a></li>;
+  const cartao = (t: Trabalho, r?: Relevancia) => <li key={t.id}><a class="proj" href={`#/trabalho/${t.id}`}><Capa t={t} />{r && r.nivel > 1 && <Motivo r={r} />}<span class="leg"><strong>{t.nome}</strong><span>{t.cliente}</span></span></a></li>;
   return <><Cumprimento nome={v.eu!.nome} />{!todos.length && <Vazio>Ainda não tem projectos. Aparecem aqui quando a coordenação lhe der uma tarefa.</Vazio>}
-    {([3, 2, 1] as const).map(n => { const g = l.filter(x => x.r.nivel === n); return g.length > 0 && <section key={n}><h2>{NIVEL[n].nome}</h2><ul class={`projs n${n}`}>{g.map(x => cartao(x.t, x.r))}</ul></section>; })}
+    {([3, 2] as const).map(n => { const g = l.filter(x => x.r.nivel === n); return g.length > 0 && <section key={n}><h2>{NIVEL[n].nome}</h2><ul class={`projs n${n}`}>{g.map(x => cartao(x.t, x.r))}</ul></section>; })}
+    {l.some(x => x.r.nivel === 1) && <Expandir titulo={NIVEL[1].nome} n={l.filter(x => x.r.nivel === 1).length} aberto={!l.some(x => x.r.nivel > 1)}><ul class="projs n1">{l.filter(x => x.r.nivel === 1).map(x => cartao(x.t))}</ul></Expandir>}
     {feitos.length > 0 && <div class="expandidos"><Expandir titulo="Concluídos" n={feitos.length}><ul class="projs n1">{feitos.map(t => cartao(t))}</ul></Expandir></div>}</>;
 }
-const Linhas = ({ l, onde }: { l: ReturnType<typeof minhas>; onde?: boolean }) => <ul class="simples">{l.map(({ t, x }) => <li key={x.id}><a href={`#/tarefa/${t.id}/${x.id}`}><div><strong>{x.nome}</strong><span>{[onde && t.nome, `até ${curta(x.prazo)}`].filter(Boolean).join(' · ')}</span></div><Prio x={x} /><Estado e={x.estado} /><ChevronRight size={16} /></a></li>)}</ul>;
+const Linhas = ({ l, onde }: { l: ReturnType<typeof minhas>; onde?: boolean }) => <ul class="simples">{l.map(({ t, x }) => <li key={x.id}><a href={`#/tarefa/${t.id}/${x.id}`}><div><strong>{x.nome}</strong><span>{[onde && t.nome, curta(x.prazo)].filter(Boolean).join(' · ')}</span></div><Prio x={x} /><Estado e={x.estado} /><ChevronRight size={16} /></a></li>)}</ul>;
 const minhas = (ts: Trabalho[], eu: string) => ts.flatMap(t => t.etapas.flatMap(e => e.tarefas.filter(x => x.resp === eu && x.estado !== 'verificada').map(x => ({ t, x, presa: !!travadaPor(t, e.id) })))).sort((a, b) => a.x.prazo < b.x.prazo ? -1 : 1);
 export function MinhasTarefas() {
   const v = useVista(), l = minhas(Object.values(v.s.trabalhos).filter(t => t.estado === 'activo'), v.eu!.id), agora = l.filter(i => !i.presa && porAcabar(i.x)), depois = l.filter(i => i.presa && porAcabar(i.x)), entregues = l.filter(i => i.x.estado === 'pronta');
@@ -31,12 +32,12 @@ export function MinhasTarefas() {
 }
 export function ProjectoPagina({ id }: { id: string }) {
   const v = useVista(), t = v.s.trabalhos[id]; if (!t) return <Vazio>Este projecto não existe ou foi removido.</Vazio>;
-  const l = minhas([t], v.eu!.id), probs = Object.values(v.s.problemas).filter(p => p.trabalhoId === id && !p.retirado && p.estado !== 'fechado'), feitas = tarefas(t).filter(x => x.resp === v.eu!.id && x.estado === 'verificada').length;
+  const l = minhas([t], v.eu!.id), probs = Object.values(v.s.problemas).filter(p => p.trabalhoId === id && !p.retirado && p.estado !== 'fechado');
   return <><a class="voltar" href="#/inicio"><ArrowLeft size={16} />Projectos</a>
-    <header class="heroi"><Capa t={t} />{t.estado !== 'concluido' && <Motivo r={relevancia(t, v.eu!.id, hoje())} />}<div><h1>{t.nome}</h1><p>{[t.local, t.modelo].filter(Boolean).join(' · ')}</p></div></header>
+    <header class="heroi"><Capa t={t} />{t.estado !== 'concluido' && <Motivo r={relevancia(t, v.eu!.id, hoje())} />}<div><h1>{t.nome}</h1><p>{t.local}</p></div></header>
     {probs.map(p => <CartaoProblema key={p.id} p={p} podeGerir={false} />)}
     {l.some(i => !i.presa) && <section><h2>As minhas tarefas</h2><Linhas l={l.filter(i => !i.presa)} /></section>}
     <Cliente t={t} /><Documentos t={t} />
     <div class="expandidos">{l.some(i => i.presa) && <Expandir titulo="Tarefas seguintes" n={l.filter(i => i.presa).length}><Linhas l={l.filter(i => i.presa)} /></Expandir>}<Expandir titulo="Histórico"><Historico lista={v.s.registos.filter(r => r.trabalhoId === id)} /></Expandir></div>
-    {!l.length && feitas > 0 && <p class="dica">As suas tarefas neste projecto estão feitas.</p>}</>;
+  </>;
 }

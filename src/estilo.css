@@ -211,3 +211,14 @@ h2 .n { color: var(--suave); font-weight: 500; }
 /* No computador, a imagem da entrada fica parada e inteira, mesmo com a lista comprida. */
 @media (min-width: 801px) { .foto-entrada { position: sticky; top: 0; height: 100dvh; } }
 .caixa-entrada { justify-self: center; } .caixa-entrada .logo-mqs { justify-content: center; justify-items: center; margin-bottom: 8px; } .caixa-entrada .logo-mqs b { font-size: 3.6rem; } .caixa-entrada .logo-mqs small { font-size: .84rem; margin-top: 8px; }
+/* Estado das tarefas: certo verde nas terminadas, azul a pulsar em curso, amarelo por fazer, preto bloqueada. */
+.selo.est { padding: 4px 11px 4px 5px; border-radius: 99px; } .est i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff; background: currentColor; } .est i svg { stroke: #fff; }
+.est.fazer { background: var(--ambar-f); color: var(--ambar); } .est.fazer i { background: #E8B400; } .est.curso { background: var(--azul-f); color: var(--azul); } .est.curso i { background: var(--azul); animation: em-curso 1.8s ease-out infinite; } .est.bloqueada { background: var(--tinta); color: #fff; } .est.bloqueada i { background: #fff; } .est.bloqueada i svg { stroke: var(--tinta); }
+.est.pronta { background: var(--verde-f); color: var(--verde); } .est.pronta i { background: #4E9A6B; } .est.verificada { background: var(--verde); color: #fff; } .est.verificada i { background: #fff; } .est.verificada i svg { stroke: var(--verde); }
+@keyframes em-curso { from { box-shadow: 0 0 0 0 rgb(29 79 145 / .55); } to { box-shadow: 0 0 0 8px rgb(29 79 145 / 0); } } @media (prefers-reduced-motion: reduce) { .est.curso i { animation: none; } }
+.coluna h2 { padding-top: 8px; border-top: 4px solid #E8B400; } .coluna:nth-child(2) h2 { border-color: var(--azul); } .coluna:nth-child(3) h2 { border-color: #4E9A6B; } .coluna:nth-child(4) h2 { border-color: var(--tinta); } .coluna:nth-child(5) h2 { border-color: var(--verde); }
+.carta.concluida > a strong::before, .simples .concluida a:not(:has(.est)) strong::before { content: '✓ '; font-weight: 800; }
+/* As mesmas cores de estado nas listas do terreno. */
+.obras .sit { display: inline-flex; align-items: center; gap: 7px; } .obras .sit::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: #E8B400; flex: none; } .obras .sit.curso::before { background: var(--azul); } .obras .sit.pronta::before { background: var(--verde); } .obras .sit.bloqueada::before { background: var(--tinta); } .obras .sit.espera::before { background: var(--cinza); }
+.so-imprime { display: none; } @media print { .so-imprime { display: block; } }
+.trabalho .porque { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }

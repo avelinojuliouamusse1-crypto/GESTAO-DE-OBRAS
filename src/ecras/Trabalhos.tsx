@@ -26,9 +26,9 @@ export function Trabalhos({ q }: { q: URLSearchParams }) {
   const l = Object.values(v.s.trabalhos).filter(t => acha(t) && (livre || passa(t))).sort((x, y) => x.entrega < y.entrega ? -1 : 1), fora = Object.values(v.s.removidos).filter(x => acha(x.trabalho) && pode('trabalho.reposto', { trabalhoId: x.trabalho.id }));
   const opc: [string, string][] = [['activos', 'Activos'], ['meus', 'Os meus'], ['verificar', 'Por verificar'], ...(['bloqueado', 'atrasado', 'parado', 'risco', 'suspenso', 'concluido'] as Situacao[]).map(x => [x, SITUACOES[x]] as [string, string]), ['todos', 'Todos'], ['removidos', 'Removidos']];
   const filtro = [ver !== inicial && opc.find(o => o[0] === ver)?.[1], area && AREAS[area]].filter(Boolean).join(', ');
-  return <><div class="cabeca"><h1>Trabalhos</h1><a class="botao" href="#/novo"><Plus size={16} />Novo trabalho</a></div>
+  return <><div class="cabeca"><h1>Trabalhos</h1><a class="botao" href="#/novo"><Plus size={16} />Novo</a></div>
     <Vistas em="trabalhos" />
-    <label><span class="oculto">Procurar</span><input type="search" placeholder="Procurar trabalho, cliente ou tarefa" value={busca} onInput={e => setBusca(e.currentTarget.value)} /></label>
+    <label><span class="oculto">Procurar</span><input type="search" placeholder="Procurar" value={busca} onInput={e => setBusca(e.currentTarget.value)} /></label>
     <div class="filtro-linha"><Expandir titulo={filtro ? `Filtro: ${filtro}` : 'Filtrar'}><div class="grelha"><label>Situação<select value={ver} onChange={e => ir(e.currentTarget.value, area)}>{opc.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
       <label>Área<select value={area} onChange={e => ir(ver, e.currentTarget.value)}><option value="">Todas</option>{Object.entries(AREAS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label></div></Expandir>{filtro && <a class="ligacao" href="#/trabalhos">Limpar</a>}</div>
     {a.erro}
@@ -45,7 +45,7 @@ function EtapaBloco({ t, e, g }: { t: Trabalho; e: Etapa; g: boolean }) {
   const feitas = e.tarefas.filter(x => x.estado === 'verificada').length;
   return <li class={`etapa ${feita ? 'feita' : actual ? 'actual' : ''}`}>
     <button class="abre" aria-expanded={aberta} onClick={() => setAberta(!aberta)}><ChevronRight size={16} /><span><strong>{e.nome}</strong><small>Até {curta(e.fim)}</small></span>
-      {e.trava && actual && !e.libertada && <span class="selo cinza"><Lock size={14} />Trava as seguintes</span>}<span class="n">{feitas} de {e.tarefas.length}</span></button>
+      {e.trava && actual && !e.libertada && <span class="selo cinza"><Lock size={14} /><span class="oculto">Trava as seguintes</span></span>}<span class="n">{feitas} de {e.tarefas.length}</span></button>
     {aberta && <div class="dentro">
       {trava && !feita && <p class="dica">À espera da etapa "{trava.nome}".</p>}
       {e.libertada && <p class="dica">Libertada por {nomeDe(e.libertada.por)}: {e.libertada.motivo}</p>}
@@ -69,7 +69,7 @@ function EtapaBloco({ t, e, g }: { t: Trabalho; e: Etapa; g: boolean }) {
 export function TrabalhoPagina({ id }: { id: string }) {
   const v = useVista(), t = v.s.trabalhos[id], [janela, setJanela] = useState(''), [nota, setNota] = useState(''), [c, setC] = useState<Record<string, string>>({}), a = useAccao();
   if (!t) return <Vazio>{v.s.removidos[id] ? 'Este trabalho foi removido.' : 'Este trabalho não existe.'}</Vazio>;
-  const g = gere(v.eu!, t), sit = situacoes(v.s, t, hoje()), p = progresso(t), probs = Object.values(v.s.problemas).filter(x => x.trabalhoId === id && !x.retirado), abertos = probs.filter(x => x.estado !== 'fechado'), feitas = t.etapas.filter(etapaFeita);
+  const g = gere(v.eu!, t), sit = situacoes(v.s, t, hoje()), p = progresso(t), primeira = t.etapas.find(e => !etapaFeita(e)), agora = t.etapas.filter(e => !etapaFeita(e) && (e === primeira || e.tarefas.some(x => x.estado !== 'fazer'))), depois = t.etapas.filter(e => !etapaFeita(e) && !agora.includes(e)), porDecidir = t.docs.some(d => d.estado === 'pendente'), probs = Object.values(v.s.problemas).filter(x => x.trabalhoId === id && !x.retirado), abertos = probs.filter(x => x.estado !== 'fechado'), feitas = t.etapas.filter(etapaFeita);
   const fechar = () => { setJanela(''); setNota(''); };
   const editar = () => { setC({ nome: t.nome, cliente: t.cliente, local: t.local, coord: t.coord, refPrimavera: t.refPrimavera, refSite: t.refSite }); setJanela('editar'); };
   const campo = (k: string, n: string, req = false) => <label>{n}<input value={c[k]} onInput={e => setC({ ...c, [k]: e.currentTarget.value })} required={req} maxLength={120} /></label>;
@@ -78,21 +78,19 @@ export function TrabalhoPagina({ id }: { id: string }) {
     <div class="cabeca"><div><h1>{t.nome}</h1><p class="sub">{t.cliente}{t.local && ` · ${t.local}`}</p></div>
       {g && t.estado === 'activo' && p.feitas === p.total && <button class="botao" onClick={() => a.fazer(() => agir('trabalho.concluido', { trabalhoId: id }))}>Concluir trabalho</button>}
       {g && t.estado === 'suspenso' && <button class="botao" onClick={() => a.fazer(() => agir('trabalho.retomado', { trabalhoId: id }))}>Retomar</button>}</div>
-    <div class="resumo"><div><span class="selos"><Selo s={sit[0]} /></span><p>{razao(v.s, t, sit[0])}</p></div>
-      <div><Barra pct={p.pct} nome={`${p.pct}%`} /><p>{p.feitas} de {p.total} tarefas verificadas. Entrega a {curta(t.entrega)}.</p></div></div>
+    <div class="resumo"><div><span class="selos"><Selo s={sit[0]} /></span>{sit[0] !== 'dia' && sit[0] !== 'concluido' && <p>{razao(v.s, t, sit[0])}</p>}</div>
+      <div><Barra pct={p.pct} nome={`${p.pct}%`} /><p>{p.feitas} de {p.total} · Entrega {curta(t.entrega)}</p></div></div>
     {!janela && a.erro}
     {abertos.length > 0 && <section><h2>Problemas</h2>{abertos.map(x => <CartaoProblema key={x.id} p={x} podeGerir={g} />)}</section>}
-    <Cliente t={t} /><Documentos t={t} />
-    <section><div class="cabeca"><h2>Etapas</h2>{g && t.estado === 'activo' && feitas.length < t.etapas.length && <button class="botao claro" onClick={() => setJanela('atribuir')}><UserPlus size={16} />Atribuir tarefas</button>}</div>{feitas.length > 0 && <Expandir titulo="Etapas feitas" n={feitas.length}><ol class="etapas">{feitas.map(bloco)}</ol></Expandir>}
-      {feitas.length < t.etapas.length && <ol class="etapas">{t.etapas.filter(e => !etapaFeita(e)).map(bloco)}</ol>}</section>
+    <section><div class="cabeca"><h2>Etapas</h2>{g && t.estado === 'activo' && feitas.length < t.etapas.length && <button class="botao claro" onClick={() => setJanela('atribuir')}><UserPlus size={16} />Atribuir</button>}</div>{feitas.length > 0 && <Expandir titulo="Etapas feitas" n={feitas.length}><ol class="etapas">{feitas.map(bloco)}</ol></Expandir>}
+      {agora.length > 0 && <ol class="etapas">{agora.map(bloco)}</ol>}{depois.length > 0 && <Expandir titulo="A seguir" n={depois.length}><ol class="etapas">{depois.map(bloco)}</ol></Expandir>}</section>
     <div class="expandidos">
+      <Expandir titulo="Documentos" n={t.docs.length || undefined} aberto={porDecidir}><Documentos t={t} nu /></Expandir>
+      <Expandir titulo="Cliente"><Cliente t={t} nu /></Expandir>
       <MateriaisTrabalho t={t} />
-      <Expandir titulo="Diário da obra"><Diario t={t} /></Expandir>
-      <Expandir titulo="Evolução em fotografias"><Evolucao t={t} /></Expandir>
-      <Expandir titulo="Dados do trabalho"><dl><dt>Coordena</dt><dd>{nomeDe(t.coord)}</dd><dt>Tipo</dt><dd>{t.modelo}</dd>{t.refPrimavera && <><dt>Primavera</dt><dd>{t.refPrimavera}</dd></>}{t.refSite && <><dt>Pedido do site</dt><dd>{t.refSite}</dd></>}</dl>{g && <button class="botao claro inicio" onClick={editar}>Alterar</button>}</Expandir>
+      <Expandir titulo="Registos"><Expandir titulo="Diário da obra"><Diario t={t} /></Expandir><Expandir titulo="Fotografias"><Evolucao t={t} /></Expandir><Expandir titulo="Histórico"><Historico lista={v.s.registos.filter(r => r.trabalhoId === id)} /></Expandir></Expandir>
       {abertos.length < probs.length && <Expandir titulo="Problemas fechados" n={probs.length - abertos.length}>{probs.filter(x => x.estado === 'fechado').map(x => <CartaoProblema key={x.id} p={x} podeGerir={g} />)}</Expandir>}
-      <Expandir titulo="Histórico"><Historico lista={v.s.registos.filter(r => r.trabalhoId === id)} /></Expandir>
-      <Expandir titulo="Mais opções"><div class="linha"><a class="botao claro" href={`#/relatorio/${id}`}><FileText size={16} />Relatório</a>
+      <Expandir titulo="Mais opções"><Expandir titulo="Dados do trabalho"><dl><dt>Coordena</dt><dd>{nomeDe(t.coord)}</dd><dt>Tipo</dt><dd>{t.modelo}</dd>{t.refPrimavera && <><dt>Primavera</dt><dd>{t.refPrimavera}</dd></>}{t.refSite && <><dt>Pedido do site</dt><dd>{t.refSite}</dd></>}</dl>{g && <button class="botao claro inicio" onClick={editar}>Alterar</button>}</Expandir><div class="linha"><a class="botao claro" href={`#/relatorio/${id}`}><FileText size={16} />Relatório</a>
         {g && <><button class="botao claro" onClick={() => setJanela('problema')}><AlertTriangle size={16} />{t.estado === 'concluido' ? 'Pedido de assistência' : 'Comunicar problema'}</button>
           {t.estado === 'activo' && <button class="botao claro" onClick={() => setJanela('suspender')}>Suspender</button>}
           <Remover oque={`"${t.nome}"`} aviso="Sai das listas de toda a gente. Pode repor em Trabalhos, no filtro Removidos." accao={() => agir('trabalho.removido', { trabalhoId: id })} depois={() => { location.hash = '#/trabalhos'; }} /></>}</div></Expandir></div>

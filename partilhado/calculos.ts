@@ -59,4 +59,4 @@ export function desempenho(s: Estado, dia: string) {
 }
 
 /** Recados de voz do terreno que ninguém marcou como ouvidos. */
-export const porOuvir = (s: Estado) => s.registos.filter(r => r.audio && r.tipo === 'tarefa.nota' && !r.ouvido && !r.retirado && r.tarefaId && s.trabalhos[r.trabalhoId ?? ''] && s.pessoas[r.pessoa]?.papel === 'tecnico');
+export const porOuvir = (s: Estado) => s.registos.filter(r => r.audio && r.tipo === 'tarefa.nota' && !r.ouvido && !r.retirado && r.tarefaId && s.trabalhos[r.trabalhoId ?? ''] && ['tecnico', 'projectista'].includes(s.pessoas[r.pessoa]?.papel));
