@@ -1,4 +1,6 @@
 import { curta, diferenca, somar } from './datas.ts';
+import { aplicarDisponibilidade, validarDisponibilidade } from './disponibilidade.ts';
+import { aplicarMaterial, validarMaterial } from './materiais.ts';
 import { MODELOS } from './modelos.ts';
 import { ESTADOS_DOC, ESTADOS_PROBLEMA, ESTADOS_TAREFA, IMOVEIS, PRIORIDADES, TONS, TIPOLOGIAS, TIPOS_DOC, type Doc, type Estado, type Etiqueta, type Etapa, type Evento, type Ficha, type Pessoa, type Papel, type Registo, type Tarefa, type Trabalho } from './tipos.ts';
 
@@ -13,7 +15,7 @@ const RESERVADOS = [...Object.values(ESTADOS_TAREFA), ...Object.values(PRIORIDAD
 export const pontos = (x: Tarefa) => x.lista.map((p, i) => ({ ...p, i })).filter(p => !p.retirado);
 
 export const estadoVazio = (): Estado => ({
-  pessoas: {}, modelos: Object.fromEntries(MODELOS.map(m => [m.id, m])), etiquetas: Object.fromEntries(ETIQUETAS.map(x => [x.id, x])), trabalhos: {}, problemas: {}, removidos: {}, registos: [], mensagens: [],
+  pessoas: {}, modelos: Object.fromEntries(MODELOS.map(m => [m.id, m])), etiquetas: Object.fromEntries(ETIQUETAS.map(x => [x.id, x])), trabalhos: {}, problemas: {}, removidos: {}, registos: [], mensagens: [], materiais: {}, disponibilidades: {},
 });
 
 export function acharTarefa(t: Trabalho | undefined, id: string): { etapa: Etapa; tarefa: Tarefa } | null {
@@ -76,6 +78,7 @@ export function validar(s: Estado, ev: Evento): string | null {
   const p = s.pessoas[ev.pessoa];
   if (!p || !p.activa) return 'Esta pessoa não está activa.';
 
+  if (ev.tipo === 'disponibilidade.comunicada') return validarDisponibilidade(s, ev, p);
   if (ev.tipo === 'perfil.guardado') {
     const c = d.campos ?? {};
     if (!s.pessoas[d.pessoaId]) return 'Esta pessoa não existe.';
@@ -152,6 +155,7 @@ export function validar(s: Estado, ev: Evento): string | null {
   const t = s.trabalhos[d.trabalhoId];
   if (!t) return s.removidos[d.trabalhoId] ? 'Este trabalho foi removido.' : 'Este trabalho não existe.';
   const g = gere(p, t);
+  if (ev.tipo.startsWith('material.')) return validarMaterial(s, ev, p, t, g);
 
   if (ev.tipo === 'mensagem.enviada') {
     if (!podeConversar(p, t)) return 'Só conversa aqui quem trabalha nesta actividade ou a coordena.';
@@ -486,6 +490,8 @@ export function aplicar(s: Estado, ev: Evento, pendente = false): Estado {
       if (d.executante && d.executante !== ev.pessoa) r.texto += ` (feito por ${nome(d.executante)})`;
       break;
     }
+    case 'disponibilidade.comunicada': aplicarDisponibilidade(s, ev, r); break;
+    case 'material.pedido': case 'material.decidido': case 'material.entregue': case 'material.devolvido': case 'material.removido': aplicarMaterial(s, ev, r, gere(s.pessoas[ev.pessoa], t)); break;
     case 'problema.aberto':
       s.problemas[d.id] = {
         id: d.id, trabalhoId: t.id, tarefaId: d.tarefaId ?? null, tipo: d.tipo, texto: d.nota ?? '', espera: d.espera || 'MQS', bloqueia: !!d.bloqueia,

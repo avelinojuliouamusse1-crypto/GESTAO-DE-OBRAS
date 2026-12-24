@@ -9,6 +9,7 @@ import { agir, pode, useVista, uuid, type Foto } from '../dados.ts';
 import { Barra, Estado, Expandir, Historico, Janela, nomeDe, Prio, Remover, Selo, useAccao, Vazio } from '../ui.tsx';
 import { Atribuir } from './Atribuir.tsx';
 import { Diario } from './Diario.tsx';
+import { MateriaisTrabalho } from './Materiais.tsx';
 import { Cliente, Documentos } from './Documentos.tsx';
 import { Evolucao } from './Evolucao.tsx';
 import { LinhaTrabalho, razao } from './Painel.tsx';
@@ -85,6 +86,7 @@ export function TrabalhoPagina({ id }: { id: string }) {
     <section><div class="cabeca"><h2>Etapas</h2>{g && t.estado === 'activo' && feitas.length < t.etapas.length && <button class="botao claro" onClick={() => setJanela('atribuir')}><UserPlus size={16} />Atribuir tarefas</button>}</div>{feitas.length > 0 && <Expandir titulo="Etapas feitas" n={feitas.length}><ol class="etapas">{feitas.map(bloco)}</ol></Expandir>}
       {feitas.length < t.etapas.length && <ol class="etapas">{t.etapas.filter(e => !etapaFeita(e)).map(bloco)}</ol>}</section>
     <div class="expandidos">
+      <MateriaisTrabalho t={t} />
       <Expandir titulo="Diário da obra"><Diario t={t} /></Expandir>
       <Expandir titulo="Evolução em fotografias"><Evolucao t={t} /></Expandir>
       <Expandir titulo="Dados do trabalho"><dl><dt>Coordena</dt><dd>{nomeDe(t.coord)}</dd><dt>Tipo</dt><dd>{t.modelo}</dd>{t.refPrimavera && <><dt>Primavera</dt><dd>{t.refPrimavera}</dd></>}{t.refSite && <><dt>Pedido do site</dt><dd>{t.refSite}</dd></>}</dl>{g && <button class="botao claro inicio" onClick={editar}>Alterar</button>}</Expandir>

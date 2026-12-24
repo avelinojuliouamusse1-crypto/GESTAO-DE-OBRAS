@@ -1,6 +1,7 @@
 import { atrasada, porAcabar } from './calculos.ts';
-import { diferenca, paraDia, somar } from './datas.ts';
+import { curta, diferenca, paraDia, somar } from './datas.ts';
 import { participaEm, travadaPor } from './estado.ts';
+import { comunicada } from './disponibilidade.ts';
 import type { Estado, Registo } from './tipos.ts';
 
 /** `urgente`: há trabalho parado, suspenso ou para corrigir. Toca o sino. As outras tocam o som leve. */
@@ -13,6 +14,7 @@ export function avisosDe(s: Estado, eu: string, max = 40, agora = new Date()): A
   const terreno = p.papel === 'tecnico', chefia = p.papel === 'direccao' || p.papel === 'admin';
   for (let i = s.registos.length - 1; i >= 0 && saida.length < max; i--) {
     const r = s.registos[i], t = s.trabalhos[r.trabalhoId ?? ''];
+    if (r.ausente) { const a = ausencia(s, r, eu, paraDia(agora)); if (a) saida.push(a); continue; }
     if (!t || r.pessoa === eu || r.retirado || r.pendente) continue;
     const livre = r.libertou?.find(y => y.resp === eu), solta = livre && t.etapas.flatMap(e => e.tarefas).find(y => y.id === livre.tarefa && y.resp === eu && y.estado === 'fazer');
     if (solta) { saida.push({ id: r.id, quando: r.recebido ?? r.hora, hora: r.hora, titulo: 'Já pode começar', tipo: 'tarefa', onde: `${t.nome} · ${solta.nome}`, pessoa: r.pessoa, urgente: false, ligacao: `#/tarefa/${t.id}/${solta.id}` }); continue; }
@@ -33,10 +35,24 @@ function prazos(s: Estado, eu: string, agora: Date): Aviso[] {
   }
   return l;
 }
+/** Quem coordena sabe logo que alguém com tarefas suas não pode ir. O motivo não segue no aviso. */
+function ausencia(s: Estado, r: Registo, eu: string, dia: string): Aviso | null {
+  const id = r.ausente!, x = comunicada(s, id, dia);
+  if (r.pessoa === eu || id === eu || r.pendente || x?.estado !== 'fora' || x.hora !== r.hora) return null;
+  if (!Object.values(s.trabalhos).some(t => t.estado === 'activo' && t.coord === eu && t.etapas.some(e => e.tarefas.some(y => y.resp === id && porAcabar(y))))) return null;
+  return { id: r.id, quando: r.recebido ?? r.hora, hora: r.hora, titulo: `${s.pessoas[id].nome} não pode ir`, onde: x.ate === dia ? 'Hoje' : `Até ${curta(x.ate)}`, pessoa: id, urgente: false, ligacao: '#/inicio', tipo: 'problema' };
+}
 type Parte = Pick<Aviso, 'titulo' | 'tipo'> & { urgente?: boolean };
 function escolher(s: Estado, r: Registo, q: { eu: string; terreno: boolean; chefia: boolean; coordena: boolean; minha: boolean; feita: boolean; porVer: boolean; desenha: boolean }): Parte | null {
   if (r.tipo === 'problema.aberto') return q.coordena || (q.chefia && r.grave) ? { titulo: `${r.grave ? 'Trabalho parado' : 'Problema'}: ${r.assunto}`, tipo: 'problema', urgente: !!r.grave } : null;
   if (r.tipo === 'trabalho.suspenso') return q.coordena || q.chefia || participa(s, r, q.eu) ? { titulo: 'Trabalho suspenso', tipo: 'problema', urgente: true } : null;
+  if (r.material) {
+    const m = s.materiais[r.material]; if (!m) return null;
+    if (r.tipo === 'material.pedido') return q.coordena && m.estado === 'pedido' && !r.comProblema ? { titulo: `Pedido: ${m.nome}`, tipo: 'tarefa' } : null;
+    if (m.por !== q.eu) return null;
+    if (r.tipo === 'material.entregue') return { titulo: `Entregue: ${m.nome}`, tipo: 'bem' };
+    return r.tipo !== 'material.decidido' ? null : m.estado === 'recusado' ? { titulo: `Pedido recusado: ${m.nome}`, tipo: 'problema' } : { titulo: `Aprovado: ${m.nome}`, tipo: 'bem' };
+  }
   if (r.alvos?.includes(q.eu)) return r.tipo === 'trabalho.criado' && !q.terreno ? { titulo: 'Trabalho novo para coordenar', tipo: 'trabalho' } : { titulo: (r.tarefas?.length ?? 1) > 1 ? `${r.tarefas!.length} tarefas novas para si` : 'Tarefa nova para si', tipo: 'tarefa' };
   if (r.mencoes?.includes(q.eu)) return { titulo: 'Comentário para si', tipo: 'comentario' };
   if (r.respondeA === q.eu) return { titulo: 'Resposta ao seu comentário', tipo: 'comentario' };

@@ -1,6 +1,6 @@
 // Guarda a aplicação no telemóvel para abrir sem rede. Os dados ficam no IndexedDB, não aqui.
-const CACHE = 'mqs-13', FOTOS = 'mqs-fotos-2';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/icone.svg', '/sons/nova.mp3', '/sons/urgente.mp3', '/manifest.webmanifest']))); });
+const CACHE = 'mqs-16', FOTOS = 'mqs-fotos-2';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/entrada.webp', '/icone.svg', '/sons/nova.mp3', '/sons/urgente.mp3', '/manifest.webmanifest']))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== FOTOS).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (Array.isArray(e.data)) e.waitUntil(caches.open(CACHE).then(c => c.addAll(e.data))); });
 const guardar = async (cache, pedido, r) => { if (r.ok) { const c = await caches.open(cache); await c.put(pedido, r.clone()); } return r; };

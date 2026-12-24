@@ -4,6 +4,7 @@ import { prioritaria, travadaPor } from '../../partilhado/estado.ts';
 import type { Etapa, Tarefa, Trabalho } from '../../partilhado/tipos.ts';
 import { urlFoto, useVista } from '../dados.ts';
 import { Expandir, Prio } from '../ui.tsx';
+import { MinhaDisponibilidade } from './Disponibilidade.tsx';
 import { prazoCurto, TarefaTerreno } from './TarefaTerreno.tsx';
 
 type Item = { t: Trabalho; e: Etapa; x: Tarefa; presa: boolean };
@@ -24,5 +25,6 @@ export function Terreno() {
   return <>{agora ? <TarefaTerreno key={agora.x.id} trabalhoId={agora.t.id} tarefaId={agora.x.id} /> : <div class="sinal bom"><CheckCheck size={42} /><strong>Olá, {v.eu!.nome}</strong><p>Agora não tem trabalho para fazer.</p></div>}
     {outros.length > 0 && <section><h2>Outros trabalhos</h2><Lista lista={outros} /></section>}
     {depois.length > 0 && <Expandir titulo="A seguir" n={depois.length}><Lista lista={depois} /></Expandir>}
-    {entregues.length > 0 && <Expandir titulo="Terminados" n={entregues.length}><Lista lista={entregues} /></Expandir>}</>;
+    {entregues.length > 0 && <Expandir titulo="Terminados" n={entregues.length}><Lista lista={entregues} /></Expandir>}
+    <MinhaDisponibilidade /></>;
 }

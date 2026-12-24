@@ -82,6 +82,16 @@ export interface Problema {
   id: string; trabalhoId: string; tarefaId: string | null; tipo: string; texto: string; espera: string;
   bloqueia: boolean; estado: EstadoProblema; por: string; hora: string; fotos: string[]; audio?: string; solucao: string; resolvidoPor: string | null; retirado?: boolean;
 }
+/** Material ou ferramenta pedida para um trabalho. Sem preços nem armazém. */
+export interface Material {
+  id: string; trabalhoId: string; tarefaId: string | null; tipo: 'material' | 'ferramenta'; nome: string; unidade: string;
+  /** `precisa` fica vazio quando o pedido vem do terreno só com fotografia ou voz. `ha` é o que já existia. */
+  precisa: number | null; ha: number; entregue: number; devolvido: number; estado: 'pedido' | 'aprovado' | 'recusado';
+  por: string; hora: string; nota: string; fotos: string[]; audio?: string; decidido: { por: string; hora: string } | null; resposta: string;
+}
+export const DISPONIBILIDADES = { disponivel: 'Disponível', ocupado: 'Ocupado', fora: 'Não posso ir' } as const;
+/** O que a pessoa comunicou. O motivo é opcional e só o vê a própria e quem coordena. */
+export interface Disponibilidade { estado: keyof typeof DISPONIBILIDADES; ate: string; motivo: string; por: string; hora: string }
 /** Trabalho retirado das listas. Pode ser reposto. */
 export interface Removido { trabalho: Trabalho; problemas: Problema[]; por: string; hora: string }
 
@@ -101,9 +111,12 @@ export interface Registo {
   /** Tarefas dadas de uma só vez à mesma pessoa. */
   tarefas?: string[];
   /** Para as notificações: a quem foi dado trabalho, se o trabalho parou e o assunto. */
-  alvos?: string[]; grave?: boolean; assunto?: string; doc?: TipoDoc; decisao?: EstadoDoc; pendente: boolean; cruzado: boolean;
+  alvos?: string[]; grave?: boolean; assunto?: string; doc?: TipoDoc; decisao?: EstadoDoc;
+  /** Pedido de material a que se refere, e quem comunicou que não pode ir. */
+  material?: string; comProblema?: boolean; ausente?: string; pendente: boolean; cruzado: boolean;
 }
 export interface Estado {
   pessoas: Record<string, Pessoa>; modelos: Record<string, Modelo>; etiquetas: Record<string, Etiqueta>;
   trabalhos: Record<string, Trabalho>; problemas: Record<string, Problema>; removidos: Record<string, Removido>; registos: Registo[]; mensagens: Mensagem[];
+  materiais: Record<string, Material>; disponibilidades: Record<string, Disponibilidade>;
 }

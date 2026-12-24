@@ -5,7 +5,10 @@ Gestão de trabalhos e obras da Matola Quick Service: quem faz o quê, até quan
 - **Terreno:** botões grandes, fotografia e voz
 - **Projecto:** ficha do cliente, documentos e aprovações
 - **Gestão:** quadro, calendário, verificação e relatórios
+- **Disponibilidade e materiais:** quem pode ir, o que falta e o que já chegou
 - **Conversa** em cada trabalho, com avisos de enviada, recebida e vista
+
+Apresentação em 3 páginas: [documentos/MQS-Operacoes-apresentacao.pdf](documentos/MQS-Operacoes-apresentacao.pdf)
 
 ## Começar
 

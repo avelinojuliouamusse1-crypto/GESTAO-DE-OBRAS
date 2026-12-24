@@ -3,9 +3,11 @@ import { AlertTriangle, ArrowLeft, Camera, Check, CheckCheck, CheckCircle2, List
 import { porResolver } from '../../partilhado/calculos.ts';
 import { curta, diferenca, hoje } from '../../partilhado/datas.ts';
 import { acharTarefa, pontos, travadaPor } from '../../partilhado/estado.ts';
+import { POR_DIZER } from '../../partilhado/materiais.ts';
 import { TIPOS_PROBLEMA, type Tarefa, type Trabalho } from '../../partilhado/tipos.ts';
 import { agir, pode, prepararFoto, useVista, uuid, vista, type Foto } from '../dados.ts';
 import { Gravar, LerAlto, Som } from '../som.tsx';
+import { MateriaisTerreno } from './Materiais.tsx';
 import { Fotos, nomeDe, Prio, useAccao, Vazio } from '../ui.tsx';
 
 export function prazoCurto(x: Tarefa) {
@@ -24,18 +26,22 @@ function TirarFoto({ classe, pronto, children }: { classe: string; pronto: (f: F
   const [erro, setErro] = useState('');
   return <><label class={classe}>{children}<input type="file" accept="image/*" capture="environment" onChange={async e => { const alvo = e.currentTarget, f = alvo.files?.[0]; if (!f) return; setErro(''); try { pronto(await prepararFoto(f)); } catch { setErro('A fotografia não abriu. Tire outra.'); } alvo.value = ''; }} /></label>{erro && <p class="erro larga" role="alert">{erro}</p>}</>;
 }
-function Passo({ titulo, fechar, children }: { titulo: string; fechar: () => void; children: any }) {
+export function Passo({ titulo, fechar, children }: { titulo: string; fechar: () => void; children: any }) {
   return <div class="passo" role="dialog" aria-label={titulo}><header><button type="button" class="b-volta" onClick={fechar} aria-label="Voltar"><ArrowLeft size={26} /></button><LerAlto texto={titulo} icone /></header><h1>{titulo}</h1>{children}</div>;
 }
 const FIGURAS = [Package, Ruler, PackageX, Construction, UserX, CircleHelp], CURTOS = ['Falta material', 'Medida errada', 'Peça partida', 'Local não está pronto', 'Cliente', 'Outro'];
 function Problema({ t, x, fechar }: { t: Trabalho; x: Tarefa; fechar: () => void }) {
-  const [tipo, setTipo] = useState(-1), [parado, setParado] = useState<boolean | null>(null), [foto, setFoto] = useState<Foto | null>(null), [som, setSom] = useState<Foto | null>(null), a = useAccao();
+  const [tipo, setTipo] = useState(-1), [parado, setParado] = useState<boolean | null>(null), [foto, setFoto] = useState<Foto | null>(null), [som, setSom] = useState<Foto | null>(null), [falta, setFalta] = useState(''), a = useAccao(), material = tipo === 0;
   if (tipo < 0) return <Passo titulo="O que aconteceu?" fechar={fechar}><div class="figuras">{CURTOS.map((n, i) => { const I = FIGURAS[i]; return <button type="button" key={n} onClick={() => setTipo(i)}><I size={38} strokeWidth={1.7} />{n}</button>; })}</div></Passo>;
   if (parado === null) return <Passo titulo="Pode continuar a trabalhar?" fechar={() => setTipo(-1)}><button type="button" class="b-t alto bom" onClick={() => setParado(false)}><ThumbsUp size={34} />Sim</button><button type="button" class="b-t alto mau" onClick={() => setParado(true)}><X size={38} />Não, parei</button></Passo>;
-  const enviar = () => a.fazer(() => agir('problema.aberto', { id: uuid(), trabalhoId: t.id, tarefaId: x.id, tipo: TIPOS_PROBLEMA[tipo], nota: '', espera: 'MQS', bloqueia: parado }, [foto, som].filter(f => !!f)), () => { fechar(); avisar('Problema enviado.'); });
-  return <Passo titulo="Quer mostrar ou explicar?" fechar={() => setParado(null)}><div class="dois">
+  const juntos = [foto, som].filter(f => !!f), pedido = { id: uuid(), trabalhoId: t.id, tarefaId: x.id, tipo: 'material', nome: falta.trim() || POR_DIZER, precisa: null, unidade: 'unidades' };
+  const problema = () => agir('problema.aberto', { id: uuid(), trabalhoId: t.id, tarefaId: x.id, tipo: TIPOS_PROBLEMA[tipo], nota: falta.trim(), espera: 'MQS', bloqueia: parado }, juntos);
+  // Falta material: fica um pedido. Só se parou é que há também um problema, com a mesma fotografia e voz.
+  const enviar = () => a.fazer(async () => !material ? problema() : !parado ? agir('material.pedido', pedido, juntos) : await problema() ?? agir('material.pedido', { ...pedido, comProblema: true, ...(foto ? { fotos: [foto.id] } : {}), ...(som ? { audio: som.id } : {}) }), () => { fechar(); avisar(material ? 'Pedido enviado.' : 'Problema enviado.'); });
+  return <Passo titulo={material ? 'O que falta?' : 'Quer mostrar ou explicar?'} fechar={() => setParado(null)}><div class="dois">
       {foto ? <span class="b-t escuro com-foto"><img src={foto.url} alt="Fotografia por enviar" /><button type="button" class="tira" aria-label="Retirar fotografia" onClick={() => setFoto(null)}><X size={18} /></button></span> : <TirarFoto classe="b-t escuro" pronto={setFoto}><Camera size={29} />Foto</TirarFoto>}
       {som ? <button type="button" class="b-t escuro" onClick={() => setSom(null)}><Check size={29} />Gravado<small>Tocar para apagar</small></button> : <Gravar classe="b-t escuro" pronto={setSom}><Mic size={29} />Falar</Gravar>}</div>
+    {material && <input class="escreve-t" aria-label="Ou escreva o que falta" placeholder="Ou escreva" maxLength={120} value={falta} onInput={e => setFalta(e.currentTarget.value)} />}
     {a.erro}<button type="button" class="b-t alto bom" disabled={a.ocupado} onClick={enviar}><Check size={34} />Enviar</button></Passo>;
 }
 function Terminar({ t, x, fechar, problema }: { t: Trabalho; x: Tarefa; fechar: () => void; problema: () => void }) {
@@ -89,6 +95,7 @@ export function TarefaTerreno({ trabalhoId, tarefaId, voltar }: { trabalhoId: st
     {x.estado === 'pronta' && <div class="sinal bom"><CheckCheck size={38} /><strong>Terminado</strong><p>{chefe} vai ver.</p></div>}
     {x.estado === 'verificada' && <div class="sinal bom"><ThumbsUp size={38} /><strong>Está bem feito</strong></div>}
     {x.estado === 'bloqueada' && activo && probs[0] && <button type="button" class="b-t alto bom" disabled={a.ocupado} onClick={() => a.fazer(async () => { for (const q of probs.filter(y => y.bloqueia)) { const e = await agir('problema.estado', { problemaId: q.id, para: 'resolvido', nota: 'Já posso continuar.' }); if (e) return e; } return null; })}><Play size={31} />Já posso continuar</button>}
+    {acaba && <MateriaisTerreno t={t} x={x} />}
     {pode1 && <div class="botoes">
       {x.estado === 'fazer' && <button type="button" class="b-t alto bom" disabled={a.ocupado} onClick={() => estado('curso', 'Começou.')}><Play size={34} />Começar</button>}
       <div class="dois"><TirarFoto classe="b-t escuro" pronto={f => enviar(f, 'Foto enviada.')}><Camera size={29} />Enviar foto</TirarFoto><Gravar classe="b-t escuro" pronto={f => enviar(f, 'Recado enviado.')}><Mic size={29} />Falar</Gravar></div>

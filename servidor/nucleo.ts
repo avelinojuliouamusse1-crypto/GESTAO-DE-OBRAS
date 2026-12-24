@@ -101,7 +101,7 @@ export function abrirNucleo(db: Bd, armazem: Armazem, exemplo: Evento[] = []) {
     const c = conversas(pessoa), v = visiveis(pessoa), terreno = estado.pessoas[pessoa].papel === 'tecnico', actual = createHash('sha256').update(pessoa + estado.pessoas[pessoa].papel + (v ? [...v].sort().join() : '*') + '|' + [...c].sort().join()).digest('hex').slice(0, 16), refazer = actual !== ambito;
     const eventos = desde(refazer ? 0 : depois).filter(e => !(terreno && /^(cliente|doc)\./.test(e.tipo))) // contactos, orçamento e documentos não vão para o terreno
       .filter(e => !e.tipo.startsWith('mensagem.') || c.has(e.dados.trabalhoId))
-      .filter(e => !v || (e.tipo === 'pessoa.guardada' || e.tipo === 'perfil.guardado' || e.tipo.startsWith('etiqueta.') || v.has(trabalhoDe(estado, e) ?? '')));
+      .filter(e => !v || (e.tipo === 'pessoa.guardada' || e.tipo === 'perfil.guardado' || e.tipo.startsWith('etiqueta.') || (e.tipo === 'disponibilidade.comunicada' && e.dados.pessoaId === pessoa) || v.has(trabalhoDe(estado, e) ?? '')));
     // Os comentários entre a coordenação não vão para o terreno, salvo os que lhe são dirigidos.
     const interno = (e: Evento) => terreno && e.tipo === 'tarefa.nota' && e.pessoa !== pessoa && !e.dados.mencoes?.includes(pessoa) && estado.registos.find(r => r.id === e.dados.resposta)?.pessoa !== pessoa;
     for (const e of eventos) if (interno(e)) e.dados = { ...e.dados, nota: '' };

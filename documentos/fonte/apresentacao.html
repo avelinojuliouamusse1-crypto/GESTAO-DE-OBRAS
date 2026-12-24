@@ -1,0 +1,44 @@
+<!doctype html><html lang="pt"><meta charset="utf-8"><title>MQS Operações: apresentação</title>
+<style>
+@font-face{font-family:Logo;src:url(../../src/logo-mqs.woff)}
+@font-face{font-family:Titulo;src:url(../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2);font-weight:200 800}
+@font-face{font-family:Corpo;src:url(../../node_modules/@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2);font-weight:200 1000}
+@page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}
+body{font:400 10.6pt/1.5 Corpo;color:#1D1D1F;-webkit-print-color-adjust:exact}
+.p{width:210mm;height:297mm;padding:18mm;position:relative;overflow:hidden;break-after:page;display:flex;flex-direction:column}.p:last-child{break-after:auto}
+h1,h2,h3{font-family:Titulo;line-height:1.15;letter-spacing:-.015em}h1{font-size:31pt;font-weight:700}h2{font-size:21pt;font-weight:700}h3{font-size:12.5pt;font-weight:700}
+.logo{display:grid;justify-items:start;color:#E31E24;line-height:1}.logo b{font:700 30pt/1 Logo}.logo small{font:900 6.9pt/1 Corpo;letter-spacing:.13em;text-transform:uppercase;margin-top:5px}
+.capa{height:176mm;margin:-18mm -18mm 0;padding:18mm;background:url(../../public/entrada.webp) 50% -82mm/210mm auto #1B71B8;color:#fff;display:flex;flex-direction:column;justify-content:space-between}
+.capa .logo{color:#fff}.capa h1{margin:11mm 0 auto;font-size:28pt}
+.lead{font-size:13.5pt;line-height:1.45;margin:10mm 0 8mm;max-width:165mm}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:12mm}.dois h3{margin-bottom:2.5mm}
+ul{list-style:none;display:grid;gap:1.8mm}li{padding-left:5mm;position:relative}li:before{content:"";position:absolute;left:0;top:2.1mm;width:2mm;height:2mm;border-radius:.5mm;background:#E31E24}.ok li:before{background:#00857C}
+.pe{position:absolute;left:18mm;right:18mm;bottom:9mm;display:flex;justify-content:space-between;font-size:8.5pt;color:#6b6468}
+.sub{color:#5d565a;margin:2.5mm 0 6mm}
+.q{display:grid;grid-template-columns:1fr 78mm;gap:9mm;align-items:center;padding:5mm 0;border-top:.3mm solid #DDD6D9;flex:1}
+.q h3{font-size:14.5pt;margin-bottom:1mm}.q em{font-style:normal;font-weight:800;color:#E31E24;display:block;font-size:10.5pt}.q p{margin-top:2.5mm}
+.fig{background:#F4F2F3;border-radius:4mm;overflow:hidden;display:flex;justify-content:center;padding:4mm}.fig img{display:block;width:100%;border-radius:2mm}
+.passos{display:grid;grid-template-columns:repeat(5,1fr);gap:4mm;margin:5mm 0 8mm;counter-reset:n}.passos div{border-top:1mm solid #E31E24;padding-top:2.5mm;font-size:9.6pt;line-height:1.4}.passos strong{display:block;font:700 11pt/1.25 Titulo;margin-bottom:1mm}
+.ecra{width:100%;border-radius:3mm;border:.3mm solid #DDD6D9;display:block}
+.fim{background:#1D1D1F;color:#fff;border-radius:4mm;padding:6mm 7mm;margin-top:auto;margin-bottom:5mm}.fim h3{margin-bottom:1.5mm}
+</style>
+<section class="p"><div class="capa"><div class="logo"><b>MQS</b><small>Matola Quick Service</small></div><h1>Cada trabalho,<br>do levantamento à entrega.</h1></div>
+<p class="lead"><strong>MQS Operações</strong> é o sistema que mostra o que está a ser feito, por quem, com que material e o que está a parar. Funciona no telemóvel de quem está na obra e no computador de quem coordena.</p>
+<div class="dois"><div><h3>O problema</h3><ul><li>Pedidos perdidos em chamadas e mensagens.</li><li>Equipa que chega à obra e não tem material.</li><li>Atrasos que só se descobrem no dia da entrega.</li><li>Trabalho dado como pronto sem prova.</li></ul></div>
+<div><h3>O que muda</h3><ul class="ok"><li>Cada tarefa tem responsável, prazo e instruções.</li><li>A falta de material é pedida logo na obra.</li><li>O que está parado aparece com o motivo.</li><li>Fotografias e verificação antes de fechar.</li></ul></div></div>
+<div class="pe"><span>MQS Operações</span><span>1</span></div></section>
+
+<section class="p"><h2>Quatro perguntas, respondidas todos os dias</h2><p class="sub">Imagens reais do sistema, com dados de exemplo.</p>
+<div class="q"><div><h3>Trabalho</h3><em>O que precisa de ser feito?</em><p>Cada pessoa abre o telemóvel na sua tarefa: local, prazo, fotografia de referência e instruções curtas, que também pode ouvir. A coordenação vê tudo em lista, quadro ou calendário.</p></div><div class="fig" style="height:60mm"><img src="gil.webp" style="width:auto;height:100%"></div></div>
+<div class="q"><div><h3>Pessoas</h3><em>Quem está disponível e habilitado?</em><p>Cada um diz se está disponível, ocupado ou se não pode ir. Ao atribuir uma tarefa, a coordenação vê a função de cada pessoa e quem está fora. O motivo é opcional e reservado.</p></div><div class="fig"><img src="p-fora.webp"></div></div>
+<div class="q"><div><h3>Recursos</h3><em>Existem materiais e ferramentas?</em><p>O pedido sai da obra com fotografia, voz ou texto. A coordenação aprova e vê o que é preciso, o que já há e o que falta, com aviso quando o prazo está em risco.</p></div><div class="fig"><img src="p-mat.webp" style="width:62mm"></div></div>
+<div class="q"><div><h3>Tempo</h3><em>O que está a atrasar a execução?</em><p>Quem está na obra toca no motivo. A tarefa parada passa a mostrar a causa e por quem se espera: fornecedor, cliente ou equipa. A direcção vê primeiro o que está bloqueado ou atrasado.</p></div><div class="fig" style="height:54mm"><img src="gil-prob.webp" style="width:auto;height:100%"></div></div>
+<div class="pe"><span>MQS Operações</span><span>2</span></div></section>
+
+<section class="p"><h2>Como funciona</h2>
+<div class="passos"><div><strong>Criar</strong>O trabalho nasce com etapas, tarefas e prazos.</div><div><strong>Atribuir</strong>Cada tarefa vai para a pessoa certa.</div><div><strong>Executar</strong>A obra envia fotografias, voz e avisos.</div><div><strong>Verificar</strong>A coordenação confere e aprova ou devolve.</div><div><strong>Entregar</strong>Fica o histórico completo do trabalho.</div></div>
+<img class="ecra" src="amelia.webp" style="height:91mm;object-fit:cover;object-position:top">
+<div class="dois" style="margin-top:8mm"><div><h3>O que o distingue</h3><ul><li><strong>Simples na obra:</strong> botões grandes, voz e fotografia.</li><li><strong>Funciona sem rede:</strong> guarda e envia quando ela volta.</li><li><strong>Um ecrã por função:</strong> cada um vê só o que precisa.</li><li><strong>Sem vigilância:</strong> não segue a localização nem dá notas às pessoas.</li></ul></div>
+<div><h3>Para quem</h3><ul><li><strong>Terreno:</strong> saber o que fazer e pedir ajuda.</li><li><strong>Projecto:</strong> cliente, desenhos e aprovações.</li><li><strong>Coordenação:</strong> pessoas, materiais e prazos.</li><li><strong>Direcção:</strong> ver onde é preciso decidir.</li></ul><p style="margin-top:2.5mm;font-size:9.6pt;color:#5d565a">Interiores e mobiliário; pedras, tectos e iluminação; construção civil.</p></div></div>
+<div class="fim"><h3>Objectivo e finalidade</h3><p>Entregar no prazo e com qualidade, com menos deslocações perdidas e decisões tomadas a tempo. O sistema organiza a execução; não substitui a contabilidade. Está em fase de teste, pronto para um primeiro trabalho-piloto.</p></div>
+<div class="pe"><span>MQS Operações</span><span>3</span></div></section></html>
